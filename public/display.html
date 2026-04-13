@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Display Absensi - AbsensiPro</title>
+  <meta name="description" content="Display Monitor Kantor untuk absensi karyawan">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { inter: ['Inter', 'sans-serif'] },
+          colors: {
+            primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
+            dark: { 700:'#334155',800:'#1e293b',900:'#0f172a',950:'#020617' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #020617; overflow: hidden; user-select: none; }
+    .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(24px); border: 1px solid rgba(59, 130, 246, 0.15); }
+    .glass-card { background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(12px); border: 1px solid rgba(59, 130, 246, 0.1); }
+    .glow-blue { box-shadow: 0 0 40px rgba(59, 130, 246, 0.25); }
+    .glow-green { box-shadow: 0 0 40px rgba(34, 197, 94, 0.3); }
+    .glow-red { box-shadow: 0 0 40px rgba(239, 68, 68, 0.3); }
+    .dept-btn { transition: all 0.35s cubic-bezier(.4,0,.2,1); }
+    .dept-btn:hover { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(59,130,246,0.3); }
+    .dept-btn.active { border-color: #3b82f6 !important; box-shadow: 0 0 25px rgba(59,130,246,0.4); background: rgba(59,130,246,0.15) !important; }
+    .emp-card { transition: all 0.3s cubic-bezier(.4,0,.2,1); cursor: pointer; }
+    .emp-card:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 12px 40px rgba(59,130,246,0.25); border-color: rgba(59,130,246,0.4); }
+    .emp-card:active { transform: scale(0.97); }
+    .input-glow:focus { box-shadow: 0 0 0 3px rgba(59,130,246,0.3); }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    .fade-up { animation: fadeUp 0.4s ease forwards; }
+    @keyframes scaleIn { from { opacity:0; transform:translate(-50%,-50%) scale(0.8); } to { opacity:1; transform:translate(-50%,-50%) scale(1); } }
+    .scale-in { animation: scaleIn 0.3s ease forwards; }
+    @keyframes successPulse { 0% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.03); } 100% { transform: translate(-50%,-50%) scale(1); } }
+    .success-pulse { animation: successPulse 0.5s ease; }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .status-shimmer { background: linear-gradient(90deg, transparent, rgba(59,130,246,0.08), transparent); background-size: 200% 100%; animation: shimmer 3s infinite; }
+    .bg-grid { background-image: linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px); background-size: 40px 40px; }
+    @keyframes clockPulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+    .clock-colon { animation: clockPulse 1s ease infinite; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(59,130,246,0.2); border-radius: 3px; }
+  </style>
+</head>
+<body class="text-white min-h-screen font-inter bg-grid">
+
+  <!-- ====== MAIN LAYOUT ====== -->
+  <div class="h-screen flex flex-col">
+    <!-- TOP BAR -->
+    <header class="glass px-8 py-4 flex items-center justify-between z-10 shrink-0">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center glow-blue">
+          <i class="ri-fingerprint-line text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-2xl font-extrabold bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent">AbsensiPro</h1>
+          <p class="text-[10px] text-blue-300/40 uppercase tracking-[0.2em]">Office Attendance Display</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <div class="flex items-center gap-1 text-4xl font-bold text-blue-100 tabular-nums tracking-wider" id="liveClock">
+          <span id="clockH">00</span><span class="clock-colon">:</span><span id="clockM">00</span><span class="clock-colon">:</span><span id="clockS">00</span>
+        </div>
+        <p class="text-xs text-blue-300/40 mt-0.5" id="liveDate">-</p>
+      </div>
+    </header>
+
+    <!-- CONTENT AREA -->
+    <div class="flex-1 flex flex-col overflow-hidden p-6 gap-5">
+      <!-- STEP 1: Department Selection -->
+      <div id="stepDept" class="shrink-0">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center">
+            <i class="ri-building-line text-lg text-blue-400"></i>
+          </div>
+          <h2 class="text-lg font-semibold text-blue-100">Pilih Departemen</h2>
+        </div>
+        <div id="deptList" class="flex flex-wrap gap-3">
+          <div class="text-blue-300/30 text-sm py-4">Memuat departemen...</div>
+        </div>
+      </div>
+
+      <!-- STEP 2: Employee Grid -->
+      <div id="stepEmployees" class="flex-1 overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between mb-4 shrink-0">
+          <div class="flex items-center gap-3">
+            <button onclick="backToDept()" class="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400 hover:bg-blue-500/20 transition-all">
+              <i class="ri-arrow-left-line text-lg"></i>
+            </button>
+            <div class="w-8 h-8 rounded-lg bg-blue-500/15 flex items-center justify-center">
+              <i class="ri-group-line text-lg text-blue-400"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-semibold text-blue-100">Pilih Profil Anda</h2>
+              <p class="text-[10px] text-blue-300/40">Departemen: <span id="selectedDeptLabel" class="text-blue-300 font-medium">-</span></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-blue-300/30" id="empCount">0 karyawan</span>
+          </div>
+        </div>
+        <div id="empGrid" class="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 pb-4 content-start">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== PASSWORD MODAL ====== -->
+  <div id="passwordModal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md" onclick="closePasswordModal()"></div>
+    <div class="scale-in absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
+      <div class="glass rounded-3xl p-8 glow-blue">
+        <!-- Employee Info -->
+        <div class="text-center mb-6">
+          <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-3xl font-bold mx-auto mb-3" id="modalAvatar">K</div>
+          <h3 class="text-xl font-bold text-blue-100" id="modalEmpName">-</h3>
+          <p class="text-xs text-blue-300/40 mt-1" id="modalEmpDept">-</p>
+          <div class="mt-2" id="modalEmpStatus"></div>
+        </div>
+        <!-- Password Input -->
+        <div class="mb-5">
+          <label class="block text-xs font-medium text-blue-200 mb-2 text-center">Masukkan Password Anda</label>
+          <div class="relative">
+            <input type="password" id="displayPassword" placeholder="••••••••" autocomplete="off"
+              class="input-glow w-full px-4 py-3.5 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-center text-lg tracking-[0.3em] focus:outline-none focus:border-blue-500 transition-all placeholder-blue-300/20">
+            <button onclick="togglePwdVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-blue-400/50 hover:text-blue-300">
+              <i class="ri-eye-line text-xl" id="pwdToggleIcon"></i>
+            </button>
+          </div>
+        </div>
+        <div id="modalError" class="hidden mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/20 text-red-300 text-sm text-center"></div>
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-3" id="modalActions">
+          <button onclick="doClockIn()" id="btnModalClockIn"
+            class="py-3.5 rounded-xl bg-gradient-to-r from-green-600 to-green-500 text-white font-semibold text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-green-500/20 transition-all disabled:opacity-40">
+            <i class="ri-login-box-line text-lg"></i>Clock In
+          </button>
+          <button onclick="doClockOut()" id="btnModalClockOut"
+            class="py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-semibold text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-red-500/20 transition-all disabled:opacity-40">
+            <i class="ri-logout-box-r-line text-lg"></i>Clock Out
+          </button>
+        </div>
+        <button onclick="closePasswordModal()" class="w-full mt-3 py-2.5 rounded-xl border border-blue-500/15 text-blue-300/50 text-sm hover:bg-blue-500/5 transition-all">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SUCCESS OVERLAY ====== -->
+  <div id="successOverlay" class="fixed inset-0 z-[60] hidden">
+    <div class="absolute inset-0 bg-black/70 backdrop-blur-md"></div>
+    <div class="success-pulse absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md">
+      <div class="rounded-3xl p-10 text-center" id="successCard">
+        <div class="w-24 h-24 rounded-3xl mx-auto flex items-center justify-center mb-5" id="successIconWrap">
+          <i class="text-5xl" id="successIcon"></i>
+        </div>
+        <h2 class="text-3xl font-extrabold mb-2" id="successTitle">-</h2>
+        <p class="text-lg opacity-80 mb-1" id="successName">-</p>
+        <p class="text-4xl font-bold tabular-nums mt-3" id="successTime">-</p>
+        <p class="text-sm opacity-50 mt-2" id="successDate">-</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allEmployees = [];
+    let allDepartments = [];
+    let selectedDept = null;
+    let selectedEmployee = null;
+    let autoRefreshTimer = null;
+
+    // ===== LIVE CLOCK =====
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      const s = String(now.getSeconds()).padStart(2, '0');
+      document.getElementById('clockH').textContent = h;
+      document.getElementById('clockM').textContent = m;
+      document.getElementById('clockS').textContent = s;
+      document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // ===== LOAD DATA =====
+    async function loadEmployees() {
+      try {
+        const res = await fetch('/api/display/employees');
+        const data = await res.json();
+        allEmployees = data.employees;
+        allDepartments = data.departemenList;
+        renderDepartments();
+        if (selectedDept) renderEmployees(selectedDept);
+      } catch (err) { console.error(err); }
+    }
+
+    // ===== RENDER DEPARTMENTS =====
+    function renderDepartments() {
+      const container = document.getElementById('deptList');
+      if (!allDepartments.length) {
+        container.innerHTML = '<div class="text-blue-300/30 text-sm py-4">Belum ada departemen terdaftar</div>';
+        return;
+      }
+      const deptIcons = { 'IT': 'ri-code-s-slash-line', 'HRD': 'ri-team-line', 'Finance': 'ri-money-dollar-circle-line', 'Marketing': 'ri-megaphone-line', 'Operations': 'ri-settings-3-line', 'Production': 'ri-tools-line', 'Umum': 'ri-building-4-line' };
+      const deptColors = { 'IT': '#3b82f6', 'HRD': '#ec4899', 'Finance': '#f59e0b', 'Marketing': '#8b5cf6', 'Operations': '#06b6d4', 'Production': '#f97316', 'Umum': '#6b7280' };
+
+      // Add "Semua" option
+      const counts = {};
+      allDepartments.forEach(d => { counts[d] = allEmployees.filter(e => e.departemen === d).length; });
+
+      container.innerHTML = `
+        <button onclick="selectDept(null)" class="dept-btn glass-card rounded-2xl px-6 py-4 flex items-center gap-3 border border-blue-500/10 ${selectedDept === null ? 'active' : ''}">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:rgba(59,130,246,0.15)">
+            <i class="ri-group-line text-xl" style="color:#3b82f6"></i>
+          </div>
+          <div class="text-left">
+            <p class="text-sm font-semibold text-blue-100">Semua</p>
+            <p class="text-[10px] text-blue-300/40">${allEmployees.length} karyawan</p>
+          </div>
+        </button>
+      ` + allDepartments.map(d => {
+        const icon = deptIcons[d] || 'ri-building-line';
+        const color = deptColors[d] || '#6b7280';
+        return `<button onclick="selectDept('${d}')" class="dept-btn glass-card rounded-2xl px-6 py-4 flex items-center gap-3 border border-blue-500/10 ${selectedDept === d ? 'active' : ''}">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:${color}15">
+            <i class="${icon} text-xl" style="color:${color}"></i>
+          </div>
+          <div class="text-left">
+            <p class="text-sm font-semibold text-blue-100">${d}</p>
+            <p class="text-[10px] text-blue-300/40">${counts[d]} karyawan</p>
+          </div>
+        </button>`;
+      }).join('');
+    }
+
+    // ===== SELECT DEPARTMENT =====
+    function selectDept(dept) {
+      selectedDept = dept;
+      renderDepartments();
+      renderEmployees(dept);
+      document.getElementById('selectedDeptLabel').textContent = dept || 'Semua';
+      document.getElementById('stepEmployees').classList.remove('hidden');
+    }
+
+    function backToDept() {
+      selectedDept = null;
+      document.getElementById('stepEmployees').classList.add('hidden');
+      renderDepartments();
+    }
+
+    // ===== RENDER EMPLOYEES =====
+    function renderEmployees(dept) {
+      const grid = document.getElementById('empGrid');
+      let emps = dept ? allEmployees.filter(e => e.departemen === dept) : allEmployees;
+      document.getElementById('empCount').textContent = `${emps.length} karyawan`;
+
+      if (!emps.length) {
+        grid.innerHTML = '<div class="col-span-full text-center py-12 text-blue-300/30">Belum ada karyawan di departemen ini</div>';
+        return;
+      }
+
+      grid.innerHTML = emps.map((emp, i) => {
+        const att = emp.todayAttendance;
+        let statusHTML = '';
+        let statusBorder = 'border-blue-500/10';
+        if (!att) {
+          statusHTML = '<span class="text-[10px] text-blue-300/30 bg-blue-500/5 px-2 py-0.5 rounded-full">Belum Absen</span>';
+        } else if (att.jamPulang) {
+          statusHTML = `<span class="text-[10px] text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full"><i class="ri-check-double-line mr-0.5"></i>Selesai ${att.jamMasuk}-${att.jamPulang}</span>`;
+          statusBorder = 'border-blue-500/20';
+        } else {
+          statusHTML = `<span class="text-[10px] text-green-400 bg-green-500/10 px-2 py-0.5 rounded-full"><i class="ri-radio-button-line mr-0.5"></i>Clock In ${att.jamMasuk}</span>`;
+          statusBorder = 'border-green-500/20';
+        }
+        const initials = emp.nama.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+        const shiftColor = emp.shift?.warna || '#3b82f6';
+        return `<div class="emp-card glass-card rounded-2xl p-5 border ${statusBorder} text-center fade-up" style="animation-delay:${i * 0.04}s" onclick="selectEmployee('${emp.id}')">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-xl font-bold mx-auto mb-3 shadow-lg shadow-blue-500/20">${initials}</div>
+          <p class="text-sm font-semibold text-blue-100 truncate">${emp.nama}</p>
+          <p class="text-[10px] text-blue-300/40 mb-2">${emp.shift?.nama || '-'}</p>
+          ${statusHTML}
+        </div>`;
+      }).join('');
+    }
+
+    // ===== SELECT EMPLOYEE =====
+    function selectEmployee(empId) {
+      const emp = allEmployees.find(e => e.id === empId);
+      if (!emp) return;
+      selectedEmployee = emp;
+      const initials = emp.nama.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+      document.getElementById('modalAvatar').textContent = initials;
+      document.getElementById('modalEmpName').textContent = emp.nama;
+      document.getElementById('modalEmpDept').textContent = `${emp.departemen} • ${emp.shift?.nama || '-'}`;
+      document.getElementById('displayPassword').value = '';
+      document.getElementById('modalError').classList.add('hidden');
+
+      const att = emp.todayAttendance;
+      const btnIn = document.getElementById('btnModalClockIn');
+      const btnOut = document.getElementById('btnModalClockOut');
+      const statusDiv = document.getElementById('modalEmpStatus');
+
+      if (!att) {
+        statusDiv.innerHTML = '<span class="text-xs text-blue-300/40 bg-blue-500/5 px-3 py-1 rounded-full">Belum absen hari ini</span>';
+        btnIn.disabled = false; btnOut.disabled = true;
+        btnOut.classList.add('opacity-40');
+        btnIn.classList.remove('opacity-40');
+      } else if (att.jamPulang) {
+        statusDiv.innerHTML = `<span class="text-xs text-blue-400 bg-blue-500/10 px-3 py-1 rounded-full"><i class="ri-check-double-line mr-1"></i>Selesai (${att.jamMasuk} - ${att.jamPulang})</span>`;
+        btnIn.disabled = true; btnOut.disabled = true;
+        btnIn.classList.add('opacity-40');
+        btnOut.classList.add('opacity-40');
+      } else {
+        statusDiv.innerHTML = `<span class="text-xs text-green-400 bg-green-500/10 px-3 py-1 rounded-full"><i class="ri-radio-button-line mr-1"></i>Sudah Clock In (${att.jamMasuk})</span>`;
+        btnIn.disabled = true; btnOut.disabled = false;
+        btnIn.classList.add('opacity-40');
+        btnOut.classList.remove('opacity-40');
+      }
+
+      document.getElementById('passwordModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('displayPassword').focus(), 200);
+    }
+
+    function closePasswordModal() {
+      document.getElementById('passwordModal').classList.add('hidden');
+      selectedEmployee = null;
+    }
+
+    function togglePwdVisibility() {
+      const input = document.getElementById('displayPassword');
+      const icon = document.getElementById('pwdToggleIcon');
+      if (input.type === 'password') { input.type = 'text'; icon.className = 'ri-eye-off-line text-xl'; }
+      else { input.type = 'password'; icon.className = 'ri-eye-line text-xl'; }
+    }
+
+    // ===== CLOCK IN/OUT =====
+    async function doClockIn() {
+      if (!selectedEmployee) return;
+      const pwd = document.getElementById('displayPassword').value;
+      if (!pwd) { showModalError('Masukkan password Anda'); return; }
+      document.getElementById('btnModalClockIn').disabled = true;
+      document.getElementById('btnModalClockIn').innerHTML = '<i class="ri-loader-4-line animate-spin text-lg"></i>Memproses...';
+      try {
+        const res = await fetch('/api/display/clockin', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ employeeId: selectedEmployee.id, password: pwd })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        closePasswordModal();
+        showSuccess('Clock In Berhasil!', data.nama, data.jamMasuk, 'in');
+        loadEmployees();
+      } catch (err) {
+        showModalError(err.message);
+        document.getElementById('btnModalClockIn').disabled = false;
+        document.getElementById('btnModalClockIn').innerHTML = '<i class="ri-login-box-line text-lg"></i>Clock In';
+      }
+    }
+
+    async function doClockOut() {
+      if (!selectedEmployee) return;
+      const pwd = document.getElementById('displayPassword').value;
+      if (!pwd) { showModalError('Masukkan password Anda'); return; }
+      document.getElementById('btnModalClockOut').disabled = true;
+      document.getElementById('btnModalClockOut').innerHTML = '<i class="ri-loader-4-line animate-spin text-lg"></i>Memproses...';
+      try {
+        const res = await fetch('/api/display/clockout', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ employeeId: selectedEmployee.id, password: pwd })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        closePasswordModal();
+        showSuccess('Clock Out Berhasil!', data.nama, data.jamPulang, 'out');
+        loadEmployees();
+      } catch (err) {
+        showModalError(err.message);
+        document.getElementById('btnModalClockOut').disabled = false;
+        document.getElementById('btnModalClockOut').innerHTML = '<i class="ri-logout-box-r-line text-lg"></i>Clock Out';
+      }
+    }
+
+    function showModalError(msg) {
+      const el = document.getElementById('modalError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    // ===== SUCCESS SCREEN =====
+    function showSuccess(title, name, time, type) {
+      const overlay = document.getElementById('successOverlay');
+      const card = document.getElementById('successCard');
+      const iconWrap = document.getElementById('successIconWrap');
+      const icon = document.getElementById('successIcon');
+
+      if (type === 'in') {
+        card.className = 'rounded-3xl p-10 text-center glass glow-green';
+        iconWrap.style.background = 'rgba(34,197,94,0.15)';
+        icon.className = 'ri-login-box-line text-5xl text-green-400';
+        document.getElementById('successTitle').className = 'text-3xl font-extrabold mb-2 text-green-400';
+        document.getElementById('successTime').className = 'text-4xl font-bold tabular-nums mt-3 text-green-300';
+      } else {
+        card.className = 'rounded-3xl p-10 text-center glass glow-red';
+        iconWrap.style.background = 'rgba(239,68,68,0.15)';
+        icon.className = 'ri-logout-box-r-line text-5xl text-red-400';
+        document.getElementById('successTitle').className = 'text-3xl font-extrabold mb-2 text-red-400';
+        document.getElementById('successTime').className = 'text-4xl font-bold tabular-nums mt-3 text-red-300';
+      }
+
+      document.getElementById('successTitle').textContent = title;
+      document.getElementById('successName').textContent = name;
+      document.getElementById('successName').className = 'text-lg opacity-80 mb-1 text-blue-100';
+      document.getElementById('successTime').textContent = time;
+      document.getElementById('successDate').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('successDate').className = 'text-sm opacity-50 mt-2 text-blue-300/50';
+
+      overlay.classList.remove('hidden');
+      setTimeout(() => { overlay.classList.add('hidden'); }, 4000);
+    }
+
+    // Enter key support for password
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !document.getElementById('passwordModal').classList.contains('hidden')) {
+        const btnIn = document.getElementById('btnModalClockIn');
+        const btnOut = document.getElementById('btnModalClockOut');
+        if (!btnIn.disabled) doClockIn();
+        else if (!btnOut.disabled) doClockOut();
+      }
+      if (e.key === 'Escape') {
+        closePasswordModal();
+        document.getElementById('successOverlay').classList.add('hidden');
+      }
+    });
+
+    // Auto-refresh every 30 seconds
+    setInterval(loadEmployees, 30000);
+
+    // Initial load — start with employees hidden
+    document.getElementById('stepEmployees').classList.add('hidden');
+    loadEmployees();
+  </script>
+</body>
+</html>

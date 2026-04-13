@@ -1,0 +1,65 @@
+{
+  "users": [
+    {
+      "id": "USRADMIN001",
+      "nama": "Administrator",
+      "email": "admin@company.com",
+      "password": "$2a$10$4mBflLzATMF4gALBOxcxG.3ThwdsBxDP.UrGRgLMyZ4k433F2UUrq",
+      "role": "admin",
+      "createdAt": "2026-04-13T12:05:30.417Z"
+    },
+    {
+      "id": "USRMNX5C6MQCTB7",
+      "nama": "Guntur Afandi",
+      "email": "gunturafandy5@gmail.com",
+      "password": "$2a$10$8BeCQxE2ajaiY9rVQIOB0OyK.rzu5QpLi5cvIX2VhGRCNq2T0/wji",
+      "role": "karyawan",
+      "createdAt": "2026-04-13T12:05:54.194Z"
+    }
+  ],
+  "employees": [
+    {
+      "id": "EMPMNX5C6MQA003",
+      "userId": "USRMNX5C6MQCTB7",
+      "nama": "Guntur Afandi",
+      "departemen": "IT",
+      "email": "gunturafandy5@gmail.com",
+      "noTelpon": "admin123",
+      "shiftId": "SHF001",
+      "tanggalDaftar": "2026-04-13T12:05:54.194Z",
+      "status": "aktif"
+    }
+  ],
+  "attendance": [],
+  "shifts": [
+    {
+      "id": "SHF001",
+      "nama": "Shift Pagi",
+      "jamMulai": "07:00",
+      "jamSelesai": "15:00",
+      "warna": "#F59E0B"
+    },
+    {
+      "id": "SHF002",
+      "nama": "Shift Siang",
+      "jamMulai": "14:00",
+      "jamSelesai": "22:00",
+      "warna": "#3B82F6"
+    },
+    {
+      "id": "SHF003",
+      "nama": "Shift Malam",
+      "jamMulai": "22:00",
+      "jamSelesai": "06:00",
+      "warna": "#8B5CF6"
+    },
+    {
+      "id": "SHFMNX5D29SFRK2",
+      "nama": "Shift Lembur",
+      "jamMulai": "08:07",
+      "jamSelesai": "09:09",
+      "warna": "#3B82F6"
+    }
+  ],
+  "shiftRequests": []
+}
