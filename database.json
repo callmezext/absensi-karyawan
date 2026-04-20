@@ -25,12 +25,23 @@
       "departemen": "IT",
       "email": "gunturafandy5@gmail.com",
       "noTelpon": "admin123",
-      "shiftId": "SHF001",
+      "shiftId": "SHFMNX5D29SFRK2",
       "tanggalDaftar": "2026-04-13T12:05:54.194Z",
       "status": "aktif"
     }
   ],
-  "attendance": [],
+  "attendance": [
+    {
+      "id": "ATTMNX7NZS5PGJQ",
+      "employeeId": "EMPMNX5C6MQA003",
+      "tanggal": "2026-04-13",
+      "jamMasuk": "20:11",
+      "jamPulang": null,
+      "status": "hadir",
+      "keterangan": "Via Display Kantor",
+      "createdAt": "2026-04-13T13:11:04.421Z"
+    }
+  ],
   "shifts": [
     {
       "id": "SHF001",
