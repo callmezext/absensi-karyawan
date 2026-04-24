@@ -1,0 +1,103 @@
+// =============================================
+// SISTEM ABSENSI KARYAWAN - DATABASE SCHEMA
+// 7 Tabel (shiftRequests + leaveRequests → requests)
+// Izin = Cuti (digabung jadi "izin")
+// Paste ke: https://dbdiagram.io
+// =============================================
+
+Table users {
+  id varchar [pk, note: 'Format: USR...']
+  nama varchar [not null]
+  email varchar [unique, not null]
+  password varchar [not null, note: 'Hashed bcrypt']
+  role enum_role [not null, note: 'admin / karyawan']
+  createdAt datetime [not null, default: `now()`]
+
+  note: 'Akun login. Admin TIDAK punya employees/shift/clock in.'
+}
+
+Enum enum_role {
+  admin
+  karyawan
+}
+
+Table employees {
+  id varchar [pk, note: 'Format: EMP...']
+  userId varchar [not null, ref: > users.id]
+  nama varchar [not null]
+  departemen varchar [default: 'Umum']
+  email varchar
+  noTelpon varchar
+  shiftId varchar [not null, ref: > shifts.id]
+  tanggalDaftar datetime
+  status varchar [default: 'aktif', note: 'aktif / nonaktif']
+
+  note: 'Profil karyawan. Admin tidak punya record di sini.'
+}
+
+Table shifts {
+  id varchar [pk, note: 'Format: SHF...']
+  nama varchar [not null]
+  jamMulai varchar [not null, note: 'HH:mm']
+  jamSelesai varchar [not null, note: 'HH:mm']
+  warna varchar [note: 'Hex color untuk UI']
+
+  note: 'Jadwal shift kerja (Pagi/Siang/Malam/Custom)'
+}
+
+Table attendance {
+  id varchar [pk, note: 'Format: ATT...']
+  employeeId varchar [not null, ref: > employees.id]
+  tanggal date [not null]
+  jamMasuk varchar [note: 'HH:mm atau - jika izin/sakit']
+  jamPulang varchar [note: 'HH:mm atau null']
+  status varchar [not null, note: 'hadir / izin / sakit (tidak ada cuti)']
+  telatMenit int [default: 0]
+  lemburMenit int [default: 0]
+  keterangan text
+  createdAt datetime [not null, default: `now()`]
+
+  indexes {
+    (employeeId, tanggal) [unique, note: '1 record per karyawan per hari']
+  }
+
+  note: 'Absensi harian. Status: hadir/izin/sakit. Izin = Cuti (sama).'
+}
+
+Table requests {
+  id varchar [pk, note: 'Format: REQ...']
+  employeeId varchar [not null, ref: > employees.id]
+  tipe varchar [not null, note: 'izin / sakit / ganti_shift (tidak ada cuti)']
+  tanggalMulai date [not null]
+  tanggalSelesai date [not null]
+  jumlahHari int [not null]
+  alasan text
+  currentShiftId varchar [ref: > shifts.id, note: 'Hanya untuk ganti_shift']
+  requestedShiftId varchar [ref: > shifts.id, note: 'Hanya untuk ganti_shift']
+  status varchar [not null, default: 'pending', note: 'pending / approved / rejected']
+  createdAt datetime [not null, default: `now()`]
+
+  note: 'Gabungan leaveRequests + shiftRequests. Izin = Cuti. Tipe: izin/sakit/ganti_shift.'
+}
+
+Table announcements {
+  id varchar [pk, note: 'Format: ANN...']
+  judul varchar [not null]
+  isi text [not null]
+  prioritas varchar [default: 'normal', note: 'normal / penting / urgent']
+  author varchar [not null]
+  createdAt datetime [not null, default: `now()`]
+
+  note: 'Pengumuman dari admin'
+}
+
+Table auditLogs {
+  id varchar [pk, note: 'Format: LOG...']
+  userId varchar [not null, ref: > users.id]
+  userName varchar [not null]
+  action varchar [not null, note: 'LOGIN, CLOCK_IN, REQUEST_SUBMIT, dll.']
+  detail text
+  timestamp datetime [not null, default: `now()`]
+
+  note: 'Log aktivitas - admin only. Maks 500 record.'
+}

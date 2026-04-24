@@ -7,6 +7,7 @@
   <meta name="description" content="Dashboard Admin untuk manajemen absensi karyawan">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
   <script>
@@ -54,37 +55,110 @@
     .tab-btn { transition: all 0.3s ease; }
     .tab-btn.active { background: rgba(59,130,246,0.2); border-color: #3b82f6; color: #93c5fd; }
     .notification-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; position: absolute; top: -2px; right: -2px; }
+    .toast { animation: slideInRight 0.4s ease forwards; }
+    @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast-exit { animation: slideOutRight 0.3s ease forwards; }
+    @keyframes slideOutRight { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+    /* Light mode */
+    body.light-mode { background: #f1f5f9; color: #0f172a; }
+    body.light-mode #three-bg { opacity: 0.3; }
+    body.light-mode .glass { background: rgba(255,255,255,0.85); border-color: rgba(59,130,246,0.2); }
+    body.light-mode .glass-light { background: rgba(255,255,255,0.7); border-color: rgba(59,130,246,0.15); }
+    body.light-mode .text-blue-100, body.light-mode .text-blue-200 { color: #1e293b !important; }
+    body.light-mode .text-blue-300\/50, body.light-mode .text-blue-300\/60, body.light-mode .text-blue-300\/30, body.light-mode .text-blue-300\/40 { color: #64748b !important; }
+    body.light-mode .bg-dark-900\/60, body.light-mode .bg-dark-900\/80, body.light-mode .bg-dark-900\/50 { background: rgba(241,245,249,0.9) !important; }
+    body.light-mode input, body.light-mode select, body.light-mode textarea { color: #0f172a !important; background: rgba(241,245,249,0.9) !important; }
+    /* Mobile sidebar */
+    /* Prevent horizontal overflow globally */
+    html, body { overflow-x: hidden; max-width: 100vw; }
+    @media (max-width: 768px) {
+      aside { transform: translateX(-100%); transition: transform 0.3s ease; position: fixed !important; z-index: 50 !important; }
+      aside.open { transform: translateX(0); }
+      main { margin-left: 0 !important; width: 100% !important; max-width: 100vw !important; box-sizing: border-box !important; }
+      .mobile-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 45; }
+      .mobile-overlay.active { display: block; }
+      #adminHeader { padding-top: 3.5rem; }
+      #sidebarClose { display: flex !important; }
+    }
+    @media (min-width: 769px) {
+      #sidebarClose { display: none !important; }
+      #mobileMenuBtn { display: none !important; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 0.75rem !important; overflow-x: hidden !important; }
+      #adminHeader { flex-direction: column !important; align-items: stretch !important; gap: 0.5rem !important; padding-top: 3.5rem; }
+      #searchWrapper { width: 100% !important; }
+      #globalSearch { width: 100% !important; }
+      #pageTitle { font-size: 1.2rem !important; }
+      /* Stat cards */
+      .stat-card { padding: 0.6rem !important; }
+      .stat-card p.text-2xl { font-size: 1.1rem !important; }
+      .stat-card .w-10 { width: 2rem !important; height: 2rem !important; }
+      .stat-card .w-10 i { font-size: 1rem !important; }
+      /* Tables */
+      table { font-size: 0.65rem !important; }
+      table th, table td { padding: 0.3rem 0.35rem !important; white-space: nowrap; }
+      /* Panels */
+      .glass.rounded-2xl.p-6 { padding: 1rem !important; }
+      .glass-light.rounded-2xl.p-5 { padding: 0.75rem !important; }
+      /* Modal */
+      .modal-content { width: calc(100% - 1rem) !important; max-width: none !important; }
+      .modal-content .glass.rounded-2xl.p-6 { padding: 1rem !important; }
+      .modal-content .grid.grid-cols-2 { grid-template-columns: 1fr !important; }
+      #confirmDialog > div:last-child { width: calc(100% - 1rem) !important; max-width: none !important; }
+    }
   </style>
 </head>
 <body class="bg-dark-950 text-white font-inter">
   <canvas id="three-bg"></canvas>
 
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] space-y-2"></div>
+
+  <!-- Mobile Menu Button -->
+  <button id="mobileMenuBtn" onclick="toggleSidebar()" class="md:hidden fixed top-4 left-4 z-[60] w-10 h-10 rounded-xl glass flex items-center justify-center">
+    <i class="ri-menu-line text-xl text-blue-300"></i>
+  </button>
+  <div id="mobileOverlay" class="mobile-overlay" onclick="toggleSidebar()"></div>
+
   <div class="relative z-10 min-h-screen flex">
     <!-- Sidebar -->
-    <aside class="w-64 glass min-h-screen p-4 flex flex-col fixed left-0 top-0 bottom-0 z-20">
+    <aside id="sidebar" class="w-64 glass min-h-screen p-4 flex flex-col fixed left-0 top-0 bottom-0 z-20">
       <div class="flex items-center gap-3 mb-8 px-2">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center">
           <i class="ri-fingerprint-line text-xl"></i>
         </div>
-        <div>
+        <div class="flex-1">
           <h1 class="text-lg font-bold text-blue-100">AbsensiPro</h1>
           <p class="text-[10px] text-blue-300/50 uppercase tracking-wider">Admin Panel</p>
         </div>
+        <button id="sidebarClose" onclick="closeSidebar()" class="hidden w-8 h-8 rounded-lg bg-blue-500/10 items-center justify-center text-blue-300 hover:bg-blue-500/20 hover:text-blue-100 transition-all">
+          <i class="ri-close-line text-xl"></i>
+        </button>
       </div>
 
       <nav class="flex-1 space-y-1">
-        <a href="#" onclick="switchTab('dashboard')" class="sidebar-link active flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-dashboard">
+        <a href="javascript:void(0)" onclick="switchTab('dashboard')" class="sidebar-link active flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-dashboard">
           <i class="ri-dashboard-line text-lg"></i>Dashboard
         </a>
-        <a href="#" onclick="switchTab('karyawan')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-karyawan">
+        <a href="javascript:void(0)" onclick="switchTab('karyawan')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-karyawan">
           <i class="ri-group-line text-lg"></i>Karyawan
         </a>
-        <a href="#" onclick="switchTab('absensi')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-absensi">
+        <a href="javascript:void(0)" onclick="switchTab('absensi')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-absensi">
           <i class="ri-calendar-check-line text-lg"></i>Absensi
         </a>
-        <a href="#" onclick="switchTab('shift')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent relative" id="nav-shift">
-          <i class="ri-time-line text-lg"></i>Shift & Request
+        <a href="javascript:void(0)" onclick="switchTab('shift')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-shift">
+          <i class="ri-time-line text-lg"></i>Shift
+        </a>
+        <a href="javascript:void(0)" onclick="switchTab('requests')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent relative" id="nav-requests">
+          <i class="ri-file-paper-2-line text-lg"></i>Requests
           <span id="requestBadge" class="hidden notification-dot"></span>
+        </a>
+        <a href="javascript:void(0)" onclick="switchTab('pengumuman')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-pengumuman">
+          <i class="ri-megaphone-line text-lg"></i>Pengumuman
+        </a>
+        <a href="javascript:void(0)" onclick="switchTab('auditlog')" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-blue-200 border border-transparent" id="nav-auditlog">
+          <i class="ri-file-list-3-line text-lg"></i>Audit Log
         </a>
       </nav>
 
@@ -96,6 +170,9 @@
             <p class="text-[10px] text-blue-300/50">Administrator</p>
           </div>
         </div>
+        <button onclick="toggleTheme()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-blue-300 hover:bg-blue-500/10 transition-all border border-transparent hover:border-blue-500/20" id="themeToggleBtn">
+          <i class="ri-moon-line" id="themeIcon"></i><span id="themeLabel">Dark Mode</span>
+        </button>
         <button onclick="confirmResetDatabase()" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-orange-400 hover:bg-orange-500/10 transition-all border border-transparent hover:border-orange-500/20">
           <i class="ri-database-2-line"></i>Reset Database
         </button>
@@ -106,95 +183,111 @@
     </aside>
 
     <!-- Main Content -->
-    <main class="flex-1 ml-64 p-6">
+    <main class="flex-1 ml-64 p-4 md:p-6">
       <!-- Header -->
-      <div class="flex items-center justify-between mb-6">
+      <div id="adminHeader" class="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
           <h2 class="text-2xl font-bold text-blue-100" id="pageTitle">Dashboard</h2>
           <p class="text-sm text-blue-300/50" id="pageDate"></p>
         </div>
-        <div class="flex items-center gap-3">
+        <div id="searchWrapper" class="flex items-center gap-3">
           <div class="relative">
             <input type="text" id="globalSearch" placeholder="Cari karyawan..." 
-              class="input-glow pl-10 pr-4 py-2 rounded-xl bg-dark-900/60 border border-blue-500/15 text-white placeholder-blue-300/30 focus:outline-none focus:border-blue-500 text-sm w-64 transition-all">
+              class="input-glow pl-10 pr-4 py-2 rounded-xl bg-dark-900/60 border border-blue-500/15 text-white placeholder-blue-300/30 focus:outline-none focus:border-blue-500 text-sm w-full sm:w-64 transition-all">
             <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-blue-400/50"></i>
           </div>
         </div>
       </div>
 
-      <!-- Dashboard Tab -->
+      <!-- =============== DASHBOARD TAB =============== -->
       <div id="tab-dashboard" class="tab-content">
         <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div class="stat-card glass-light rounded-2xl p-5 fade-in" style="transform:translateY(10px)">
-            <div class="flex items-center justify-between mb-3">
-              <div class="w-12 h-12 rounded-xl bg-blue-500/15 flex items-center justify-center">
-                <i class="ri-group-line text-2xl text-blue-400"></i>
-              </div>
-              <span class="text-[10px] font-medium text-blue-300/50 uppercase tracking-wider">Total</span>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 mb-6">
+          <div class="stat-card glass-light rounded-2xl p-4 fade-in" style="transform:translateY(10px)">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-10 h-10 rounded-xl bg-blue-500/15 flex items-center justify-center"><i class="ri-group-line text-xl text-blue-400"></i></div>
             </div>
-            <p class="text-3xl font-bold text-white" id="statTotal">0</p>
-            <p class="text-xs text-blue-300/50 mt-1">Karyawan Terdaftar</p>
+            <p class="text-2xl font-bold text-white" id="statTotal">0</p>
+            <p class="text-[10px] text-blue-300/50 mt-1">Total Karyawan</p>
           </div>
-          <div class="stat-card glass-light rounded-2xl p-5 fade-in" style="transform:translateY(10px)">
-            <div class="flex items-center justify-between mb-3">
-              <div class="w-12 h-12 rounded-xl bg-green-500/15 flex items-center justify-center">
-                <i class="ri-user-follow-line text-2xl text-green-400"></i>
-              </div>
-              <span class="text-[10px] font-medium text-green-300/50 uppercase tracking-wider">Hadir</span>
+          <div class="stat-card glass-light rounded-2xl p-4 fade-in" style="transform:translateY(10px)">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-10 h-10 rounded-xl bg-green-500/15 flex items-center justify-center"><i class="ri-user-follow-line text-xl text-green-400"></i></div>
             </div>
-            <p class="text-3xl font-bold text-green-400" id="statHadir">0</p>
-            <p class="text-xs text-blue-300/50 mt-1">Hadir Hari Ini</p>
+            <p class="text-2xl font-bold text-green-400" id="statHadir">0</p>
+            <p class="text-[10px] text-blue-300/50 mt-1">Hadir Hari Ini</p>
           </div>
-          <div class="stat-card glass-light rounded-2xl p-5 fade-in" style="transform:translateY(10px)">
-            <div class="flex items-center justify-between mb-3">
-              <div class="w-12 h-12 rounded-xl bg-red-500/15 flex items-center justify-center">
-                <i class="ri-user-unfollow-line text-2xl text-red-400"></i>
-              </div>
-              <span class="text-[10px] font-medium text-red-300/50 uppercase tracking-wider">Tidak Hadir</span>
+          <div class="stat-card glass-light rounded-2xl p-4 fade-in" style="transform:translateY(10px)">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center"><i class="ri-user-unfollow-line text-xl text-red-400"></i></div>
             </div>
-            <p class="text-3xl font-bold text-red-400" id="statTidakHadir">0</p>
-            <p class="text-xs text-blue-300/50 mt-1">Belum Presensi</p>
+            <p class="text-2xl font-bold text-red-400" id="statTidakHadir">0</p>
+            <p class="text-[10px] text-blue-300/50 mt-1">Tidak Hadir</p>
           </div>
-          <div class="stat-card glass-light rounded-2xl p-5 fade-in" style="transform:translateY(10px)">
-            <div class="flex items-center justify-between mb-3">
-              <div class="w-12 h-12 rounded-xl bg-yellow-500/15 flex items-center justify-center">
-                <i class="ri-file-list-3-line text-2xl text-yellow-400"></i>
-              </div>
-              <span class="text-[10px] font-medium text-yellow-300/50 uppercase tracking-wider">Izin/Sakit</span>
+          <div class="stat-card glass-light rounded-2xl p-4 fade-in" style="transform:translateY(10px)">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-10 h-10 rounded-xl bg-yellow-500/15 flex items-center justify-center"><i class="ri-file-list-3-line text-xl text-yellow-400"></i></div>
             </div>
-            <p class="text-3xl font-bold text-yellow-400" id="statIzin">0</p>
-            <p class="text-xs text-blue-300/50 mt-1">Izin & Sakit Hari Ini</p>
+            <p class="text-2xl font-bold text-yellow-400" id="statIzin">0</p>
+            <p class="text-[10px] text-blue-300/50 mt-1">Izin / Sakit</p>
+          </div>
+          <div class="stat-card glass-light rounded-2xl p-4 fade-in" style="transform:translateY(10px)">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-10 h-10 rounded-xl bg-orange-500/15 flex items-center justify-center"><i class="ri-alarm-warning-line text-xl text-orange-400"></i></div>
+            </div>
+            <p class="text-2xl font-bold text-orange-400" id="statTelat">0</p>
+            <p class="text-[10px] text-blue-300/50 mt-1">Terlambat</p>
+          </div>
+          <div class="stat-card glass-light rounded-2xl p-4 fade-in" style="transform:translateY(10px)">
+            <div class="flex items-center justify-between mb-2">
+              <div class="w-10 h-10 rounded-xl bg-purple-500/15 flex items-center justify-center"><i class="ri-timer-line text-xl text-purple-400"></i></div>
+            </div>
+            <p class="text-2xl font-bold text-purple-400" id="statLembur">0</p>
+            <p class="text-[10px] text-blue-300/50 mt-1">Lembur</p>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="glass-light rounded-2xl p-5 fade-in">
+            <h3 class="text-sm font-semibold text-blue-100 mb-3"><i class="ri-pie-chart-line mr-2 text-blue-400"></i>Kehadiran Hari Ini</h3>
+            <div class="relative" style="height:220px"><canvas id="pieChart"></canvas></div>
+          </div>
+          <div class="glass-light rounded-2xl p-5 fade-in">
+            <h3 class="text-sm font-semibold text-blue-100 mb-3"><i class="ri-bar-chart-line mr-2 text-blue-400"></i>Trend Mingguan</h3>
+            <div class="relative" style="height:220px"><canvas id="barChart"></canvas></div>
           </div>
         </div>
 
         <!-- Today Attendance Table -->
         <div class="glass-light rounded-2xl p-5">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-semibold text-blue-100"><i class="ri-calendar-check-line mr-2 text-blue-400"></i>Absensi Hari Ini</h3>
+            <h3 class="text-base font-semibold text-blue-100"><i class="ri-calendar-check-line mr-2 text-blue-400"></i>Absensi Hari Ini</h3>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
               <thead>
                 <tr class="border-b border-blue-500/10">
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Nama</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Departemen</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Dept</th>
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Shift</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Jam Masuk</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Jam Pulang</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Masuk</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Pulang</th>
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Status</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Telat</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Lembur</th>
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Aksi</th>
                 </tr>
               </thead>
               <tbody id="todayAttendanceBody">
-                <tr><td colspan="7" class="text-center py-8 text-blue-300/30">Memuat data...</td></tr>
+                <tr><td colspan="9" class="text-center py-8 text-blue-300/30">Memuat data...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- Karyawan Tab -->
+      <!-- =============== KARYAWAN TAB =============== -->
       <div id="tab-karyawan" class="tab-content hidden">
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-blue-100"><i class="ri-group-line mr-2 text-blue-400"></i>Daftar Karyawan</h3>
@@ -224,14 +317,19 @@
         </div>
       </div>
 
-      <!-- Absensi Tab -->
+      <!-- =============== ABSENSI TAB =============== -->
       <div id="tab-absensi" class="tab-content hidden">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
           <h3 class="text-lg font-semibold text-blue-100"><i class="ri-calendar-check-line mr-2 text-blue-400"></i>Riwayat Absensi</h3>
-          <div class="flex items-center gap-3">
-            <input type="date" id="filterDate" class="input-glow px-3 py-2 rounded-xl bg-dark-900/60 border border-blue-500/15 text-white text-sm focus:outline-none focus:border-blue-500">
+          <div class="flex items-center gap-3 flex-wrap">
+            <input type="date" id="filterStartDate" class="input-glow px-3 py-2 rounded-xl bg-dark-900/60 border border-blue-500/15 text-white text-sm focus:outline-none focus:border-blue-500">
+            <span class="text-blue-300/30 text-sm">s/d</span>
+            <input type="date" id="filterEndDate" class="input-glow px-3 py-2 rounded-xl bg-dark-900/60 border border-blue-500/15 text-white text-sm focus:outline-none focus:border-blue-500">
             <button onclick="loadAttendance()" class="btn-glow px-4 py-2 rounded-xl bg-blue-600/20 border border-blue-500/20 text-blue-300 text-sm font-medium hover:bg-blue-600/30">
               <i class="ri-filter-line mr-1"></i>Filter
+            </button>
+            <button onclick="exportCSV()" class="btn-glow px-4 py-2 rounded-xl bg-green-600/20 border border-green-500/20 text-green-300 text-sm font-medium hover:bg-green-600/30">
+              <i class="ri-download-line mr-1"></i>Export CSV
             </button>
           </div>
         </div>
@@ -242,95 +340,112 @@
                 <tr class="border-b border-blue-500/10">
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Tanggal</th>
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Nama</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Departemen</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Jam Masuk</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Jam Pulang</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Dept</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Masuk</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Pulang</th>
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Status</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Keterangan</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Telat</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Lembur</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Ket</th>
                 </tr>
               </thead>
               <tbody id="attendanceTableBody">
-                <tr><td colspan="7" class="text-center py-8 text-blue-300/30">Pilih tanggal dan klik Filter</td></tr>
+                <tr><td colspan="9" class="text-center py-8 text-blue-300/30">Pilih tanggal dan klik Filter</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- Shift Tab -->
+      <!-- =============== SHIFT TAB =============== -->
       <div id="tab-shift" class="tab-content hidden">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Shift Management -->
-          <div>
-            <h3 class="text-lg font-semibold text-blue-100 mb-4"><i class="ri-time-line mr-2 text-blue-400"></i>Daftar Shift</h3>
-            <div id="shiftCards" class="space-y-3"></div>
-            <button onclick="openAddShiftModal()" class="btn-glow mt-4 w-full py-2.5 rounded-xl border-2 border-dashed border-blue-500/20 text-blue-300/50 text-sm hover:border-blue-500/50 hover:text-blue-300 transition-all">
-              <i class="ri-add-line mr-1"></i>Tambah Shift Baru
-            </button>
+        <h3 class="text-lg font-semibold text-blue-100 mb-4"><i class="ri-time-line mr-2 text-blue-400"></i>Daftar Shift</h3>
+        <div id="shiftCards" class="space-y-3"></div>
+        <button onclick="openAddShiftModal()" class="btn-glow mt-4 w-full py-2.5 rounded-xl border-2 border-dashed border-blue-500/20 text-blue-300/50 text-sm hover:border-blue-500/50 hover:text-blue-300 transition-all">
+          <i class="ri-add-line mr-1"></i>Tambah Shift Baru
+        </button>
+      </div>
+
+      <!-- =============== REQUESTS TAB (UNIFIED) =============== -->
+      <div id="tab-requests" class="tab-content hidden">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+          <h3 class="text-lg font-semibold text-blue-100"><i class="ri-file-paper-2-line mr-2 text-blue-400"></i>Semua Pengajuan</h3>
+          <div class="flex gap-2">
+            <button onclick="filterRequests('')" class="req-filter active text-xs px-3 py-1.5 rounded-lg border border-blue-500/20 text-blue-300 hover:bg-blue-500/10 transition-all">Semua</button>
+            <button onclick="filterRequests('izin')" class="req-filter text-xs px-3 py-1.5 rounded-lg border border-blue-500/20 text-blue-300/50 hover:bg-blue-500/10 transition-all">Izin</button>
+            <button onclick="filterRequests('sakit')" class="req-filter text-xs px-3 py-1.5 rounded-lg border border-blue-500/20 text-blue-300/50 hover:bg-blue-500/10 transition-all">Sakit</button>
+            <button onclick="filterRequests('ganti_shift')" class="req-filter text-xs px-3 py-1.5 rounded-lg border border-blue-500/20 text-blue-300/50 hover:bg-blue-500/10 transition-all">Ganti Shift</button>
           </div>
-          <!-- Shift Requests -->
-          <div>
-            <h3 class="text-lg font-semibold text-blue-100 mb-4"><i class="ri-exchange-line mr-2 text-blue-400"></i>Request Pergantian Shift</h3>
-            <div id="shiftRequestCards" class="space-y-3">
-              <div class="glass-light rounded-xl p-4 text-center text-blue-300/30 text-sm">Tidak ada request</div>
-            </div>
+        </div>
+        <div id="requestCards" class="space-y-3">
+          <div class="glass-light rounded-xl p-4 text-center text-blue-300/30 text-sm">Memuat data...</div>
+        </div>
+      </div>
+
+      <!-- =============== PENGUMUMAN TAB =============== -->
+      <div id="tab-pengumuman" class="tab-content hidden">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-semibold text-blue-100"><i class="ri-megaphone-line mr-2 text-blue-400"></i>Pengumuman</h3>
+          <button onclick="openAddAnnouncementModal()" class="btn-glow px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-medium flex items-center gap-2">
+            <i class="ri-add-line"></i>Buat Pengumuman
+          </button>
+        </div>
+        <div id="announcementCards" class="space-y-3">
+          <div class="glass-light rounded-xl p-4 text-center text-blue-300/30 text-sm">Memuat data...</div>
+        </div>
+      </div>
+
+      <!-- =============== AUDIT LOG TAB =============== -->
+      <div id="tab-auditlog" class="tab-content hidden">
+        <h3 class="text-lg font-semibold text-blue-100 mb-4"><i class="ri-file-list-3-line mr-2 text-blue-400"></i>Audit Log (Riwayat Aktivitas)</h3>
+        <div class="glass-light rounded-2xl p-5">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-blue-500/10">
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Waktu</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">User</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Aksi</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Detail</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogBody">
+                <tr><td colspan="4" class="text-center py-8 text-blue-300/30">Memuat data...</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </main>
   </div>
 
+  <!-- =============== MODALS =============== -->
   <!-- Add Employee Modal -->
   <div id="addEmployeeModal" class="fixed inset-0 z-50 hidden">
-    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAddEmployeeModal()"></div>
-    <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg">
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('addEmployeeModal')"></div>
+    <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg px-3 sm:px-0">
       <div class="glass rounded-2xl p-6 glow-blue">
         <div class="flex items-center justify-between mb-5">
           <h3 class="text-lg font-semibold text-blue-100"><i class="ri-user-add-line mr-2 text-blue-400"></i>Tambah Karyawan Baru</h3>
-          <button onclick="closeAddEmployeeModal()" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
+          <button onclick="closeModal('addEmployeeModal')" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
         </div>
         <form id="addEmployeeForm" class="space-y-4">
           <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-blue-200 mb-1">Nama Lengkap</label>
-              <input type="text" id="empNama" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-blue-200 mb-1">Email</label>
-              <input type="email" id="empEmail" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-            </div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">Nama Lengkap</label><input type="text" id="empNama" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">Email</label><input type="email" id="empEmail" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
           </div>
           <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-blue-200 mb-1">Password</label>
-              <input type="password" id="empPassword" value="karyawan123" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-blue-200 mb-1">No. Telpon</label>
-              <input type="tel" id="empTelpon" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-            </div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">Password</label><input type="password" id="empPassword" value="karyawan123" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">No. Telpon</label><input type="tel" id="empTelpon" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Departemen</label>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Departemen</label>
             <select id="empDepartemen" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-              <option value="IT" class="bg-gray-900">IT</option>
-              <option value="HRD" class="bg-gray-900">HRD</option>
-              <option value="Finance" class="bg-gray-900">Finance</option>
-              <option value="Marketing" class="bg-gray-900">Marketing</option>
-              <option value="Operations" class="bg-gray-900">Operations</option>
-              <option value="Production" class="bg-gray-900">Production</option>
-              <option value="Umum" class="bg-gray-900">Umum</option>
+              <option value="IT" class="bg-gray-900">IT</option><option value="HRD" class="bg-gray-900">HRD</option><option value="Finance" class="bg-gray-900">Finance</option><option value="Marketing" class="bg-gray-900">Marketing</option><option value="Operations" class="bg-gray-900">Operations</option><option value="Production" class="bg-gray-900">Production</option><option value="Umum" class="bg-gray-900">Umum</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-2">Pilih Shift</label>
-            <div id="modalShiftOptions" class="grid grid-cols-3 gap-3"></div>
-            <input type="hidden" id="empShiftId" value="SHF001">
-          </div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-2">Pilih Shift</label><div id="modalShiftOptions" class="grid grid-cols-3 gap-3"></div><input type="hidden" id="empShiftId" value="SHF001"></div>
           <div id="addEmpError" class="hidden p-2 rounded-xl bg-red-500/20 border border-red-500/30 text-red-300 text-xs text-center"></div>
-          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2">
-            <i class="ri-save-line"></i>Simpan Karyawan
-          </button>
+          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2"><i class="ri-save-line"></i>Simpan Karyawan</button>
         </form>
       </div>
     </div>
@@ -338,45 +453,26 @@
 
   <!-- Edit Employee Modal -->
   <div id="editEmployeeModal" class="fixed inset-0 z-50 hidden">
-    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeEditEmployeeModal()"></div>
-    <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg">
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('editEmployeeModal')"></div>
+    <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg px-3 sm:px-0">
       <div class="glass rounded-2xl p-6 glow-blue">
         <div class="flex items-center justify-between mb-5">
           <h3 class="text-lg font-semibold text-blue-100"><i class="ri-edit-line mr-2 text-blue-400"></i>Edit Karyawan</h3>
-          <button onclick="closeEditEmployeeModal()" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
+          <button onclick="closeModal('editEmployeeModal')" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
         </div>
         <form id="editEmployeeForm" class="space-y-4">
           <input type="hidden" id="editEmpId">
           <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-blue-200 mb-1">Nama Lengkap</label>
-              <input type="text" id="editEmpNama" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-blue-200 mb-1">No. Telpon</label>
-              <input type="tel" id="editEmpTelpon" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-            </div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">Nama Lengkap</label><input type="text" id="editEmpNama" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">No. Telpon</label><input type="tel" id="editEmpTelpon" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Departemen</label>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Departemen</label>
             <select id="editEmpDepartemen" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-              <option value="IT" class="bg-gray-900">IT</option>
-              <option value="HRD" class="bg-gray-900">HRD</option>
-              <option value="Finance" class="bg-gray-900">Finance</option>
-              <option value="Marketing" class="bg-gray-900">Marketing</option>
-              <option value="Operations" class="bg-gray-900">Operations</option>
-              <option value="Production" class="bg-gray-900">Production</option>
-              <option value="Umum" class="bg-gray-900">Umum</option>
+              <option value="IT" class="bg-gray-900">IT</option><option value="HRD" class="bg-gray-900">HRD</option><option value="Finance" class="bg-gray-900">Finance</option><option value="Marketing" class="bg-gray-900">Marketing</option><option value="Operations" class="bg-gray-900">Operations</option><option value="Production" class="bg-gray-900">Production</option><option value="Umum" class="bg-gray-900">Umum</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-2">Pilih Shift</label>
-            <div id="editModalShiftOptions" class="grid grid-cols-3 gap-3"></div>
-            <input type="hidden" id="editEmpShiftId">
-          </div>
-          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2">
-            <i class="ri-save-line"></i>Update Karyawan
-          </button>
+          <div><label class="block text-xs font-medium text-blue-200 mb-2">Pilih Shift</label><div id="editModalShiftOptions" class="grid grid-cols-3 gap-3"></div><input type="hidden" id="editEmpShiftId"></div>
+          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2"><i class="ri-save-line"></i>Update Karyawan</button>
         </form>
       </div>
     </div>
@@ -384,24 +480,18 @@
 
   <!-- Set Status Modal -->
   <div id="statusModal" class="fixed inset-0 z-50 hidden">
-    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeStatusModal()"></div>
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('statusModal')"></div>
     <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
       <div class="glass rounded-2xl p-6 glow-blue">
         <h3 class="text-lg font-semibold text-blue-100 mb-4"><i class="ri-file-list-3-line mr-2 text-blue-400"></i>Set Status Absensi</h3>
         <input type="hidden" id="statusEmpId">
         <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Status</label>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Status</label>
             <select id="statusSelect" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-              <option value="izin" class="bg-gray-900">Izin</option>
-              <option value="sakit" class="bg-gray-900">Sakit</option>
-              <option value="tidak_hadir" class="bg-gray-900">Tidak Hadir</option>
+              <option value="izin" class="bg-gray-900">Izin</option><option value="sakit" class="bg-gray-900">Sakit</option><option value="tidak_hadir" class="bg-gray-900">Tidak Hadir</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Keterangan</label>
-            <textarea id="statusKeterangan" rows="2" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500 resize-none"></textarea>
-          </div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Keterangan</label><textarea id="statusKeterangan" rows="2" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500 resize-none"></textarea></div>
           <button onclick="submitStatus()" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm">Simpan</button>
         </div>
       </div>
@@ -410,24 +500,15 @@
 
   <!-- Add Shift Modal -->
   <div id="addShiftModal" class="fixed inset-0 z-50 hidden">
-    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeAddShiftModal()"></div>
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('addShiftModal')"></div>
     <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
       <div class="glass rounded-2xl p-6 glow-blue">
         <h3 class="text-lg font-semibold text-blue-100 mb-4"><i class="ri-add-circle-line mr-2 text-blue-400"></i>Tambah Shift Baru</h3>
         <form id="addShiftForm" class="space-y-3">
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Nama Shift</label>
-            <input type="text" id="newShiftNama" required placeholder="Contoh: Shift Pagi" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-          </div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Nama Shift</label><input type="text" id="newShiftNama" required placeholder="Contoh: Shift Pagi" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
           <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-blue-200 mb-1">Jam Mulai</label>
-              <input type="time" id="newShiftMulai" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-blue-200 mb-1">Jam Selesai</label>
-              <input type="time" id="newShiftSelesai" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-            </div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">Jam Mulai</label><input type="time" id="newShiftMulai" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">Jam Selesai</label><input type="time" id="newShiftSelesai" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
           </div>
           <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm">Tambah Shift</button>
         </form>
@@ -437,23 +518,43 @@
 
   <!-- Reset Password Modal -->
   <div id="resetPasswordModal" class="fixed inset-0 z-50 hidden">
-    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeResetPasswordModal()"></div>
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('resetPasswordModal')"></div>
     <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
       <div class="glass rounded-2xl p-6 glow-blue">
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-lg font-semibold text-blue-100"><i class="ri-key-line mr-2 text-yellow-400"></i>Reset Password</h3>
-          <button onclick="closeResetPasswordModal()" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
+          <button onclick="closeModal('resetPasswordModal')" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
         </div>
         <input type="hidden" id="resetPwdEmpId">
         <p class="text-xs text-blue-300/50 mb-3" id="resetPwdEmpName">Karyawan: -</p>
         <div class="space-y-3">
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Password Baru</label>
-            <input type="password" id="resetPwdNew" value="karyawan123" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-          </div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Password Baru</label><input type="password" id="resetPwdNew" value="karyawan123" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
           <p class="text-[10px] text-blue-300/30">Default: karyawan123</p>
           <button onclick="submitResetPassword()" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-600 to-yellow-500 text-white font-medium text-sm">Reset Password</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Announcement Modal -->
+  <div id="addAnnouncementModal" class="fixed inset-0 z-50 hidden">
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('addAnnouncementModal')"></div>
+    <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg">
+      <div class="glass rounded-2xl p-6 glow-blue">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="text-lg font-semibold text-blue-100"><i class="ri-megaphone-line mr-2 text-blue-400"></i>Buat Pengumuman</h3>
+          <button onclick="closeModal('addAnnouncementModal')" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
+        </div>
+        <form id="addAnnouncementForm" class="space-y-4">
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Judul</label><input type="text" id="annJudul" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Isi Pengumuman</label><textarea id="annIsi" rows="4" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500 resize-none"></textarea></div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Prioritas</label>
+            <select id="annPrioritas" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
+              <option value="normal" class="bg-gray-900">Normal</option><option value="penting" class="bg-gray-900">Penting</option><option value="urgent" class="bg-gray-900">Urgent</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2"><i class="ri-send-plane-line"></i>Posting Pengumuman</button>
+        </form>
       </div>
     </div>
   </div>
@@ -486,12 +587,58 @@
 
     let allEmployees = [];
     let allShifts = [];
+    let pieChart = null;
+    let barChart = null;
 
     // ===== INIT =====
     document.getElementById('sidebarName').textContent = user.nama || 'Admin';
     document.getElementById('avatarInitial').textContent = (user.nama || 'A')[0].toUpperCase();
     document.getElementById('pageDate').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    document.getElementById('filterDate').value = new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('filterStartDate').value = today;
+    document.getElementById('filterEndDate').value = today;
+
+    // ===== THEME =====
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+      document.getElementById('themeIcon').className = isLight ? 'ri-sun-line' : 'ri-moon-line';
+      document.getElementById('themeLabel').textContent = isLight ? 'Light Mode' : 'Dark Mode';
+    }
+    if (localStorage.getItem('theme') === 'light') toggleTheme();
+
+    // ===== MOBILE SIDEBAR =====
+    function openSidebar() {
+      document.getElementById('sidebar').classList.add('open');
+      document.getElementById('mobileOverlay').classList.add('active');
+      document.getElementById('mobileMenuBtn').style.display = 'none';
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('mobileOverlay').classList.remove('active');
+      document.getElementById('mobileMenuBtn').style.display = 'flex';
+    }
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      if (sidebar.classList.contains('open')) {
+        closeSidebar();
+      } else {
+        openSidebar();
+      }
+    }
+
+    // ===== TOAST =====
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const icons = { success: 'ri-check-line', error: 'ri-error-warning-line', info: 'ri-information-line' };
+      const colors = { success: 'from-green-600 to-green-500', error: 'from-red-600 to-red-500', info: 'from-blue-600 to-blue-500' };
+      toast.className = `toast px-5 py-3 rounded-xl text-sm font-medium text-white shadow-lg bg-gradient-to-r ${colors[type] || colors.success} flex items-center gap-2`;
+      toast.innerHTML = `<i class="${icons[type] || icons.success}"></i>${message}`;
+      container.appendChild(toast);
+      setTimeout(() => { toast.classList.add('toast-exit'); setTimeout(() => toast.remove(), 300); }, 3000);
+    }
 
     // ===== THREE.JS BACKGROUND =====
     (function() {
@@ -502,29 +649,19 @@
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
       camera.position.z = 50;
-      const particlesGeometry = new THREE.BufferGeometry();
       const count = 800;
       const positions = new Float32Array(count * 3);
-      for (let i = 0; i < count * 3; i += 3) {
-        positions[i] = (Math.random()-0.5)*100; positions[i+1] = (Math.random()-0.5)*100; positions[i+2] = (Math.random()-0.5)*100;
-      }
-      particlesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const particles = new THREE.Points(particlesGeometry, new THREE.PointsMaterial({ size:0.08, color:0x3b82f6, transparent:true, opacity:0.5, blending:THREE.AdditiveBlending }));
+      for (let i = 0; i < count * 3; i += 3) { positions[i] = (Math.random()-0.5)*100; positions[i+1] = (Math.random()-0.5)*100; positions[i+2] = (Math.random()-0.5)*100; }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const particles = new THREE.Points(geo, new THREE.PointsMaterial({ size:0.08, color:0x3b82f6, transparent:true, opacity:0.5, blending:THREE.AdditiveBlending }));
       scene.add(particles);
-      // Grid floor
       const gridPositions = [];
-      for (let i = -60; i <= 60; i += 3) {
-        gridPositions.push(-60,-20,i, 60,-20,i);
-        gridPositions.push(i,-20,-60, i,-20,60);
-      }
+      for (let i = -60; i <= 60; i += 3) { gridPositions.push(-60,-20,i, 60,-20,i); gridPositions.push(i,-20,-60, i,-20,60); }
       const gridGeo = new THREE.BufferGeometry();
       gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPositions, 3));
       scene.add(new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color:0x1e40af, transparent:true, opacity:0.08 })));
-      function animate() {
-        requestAnimationFrame(animate);
-        particles.rotation.y += 0.0002;
-        renderer.render(scene, camera);
-      }
+      function animate() { requestAnimationFrame(animate); particles.rotation.y += 0.0002; renderer.render(scene, camera); }
       animate();
       window.addEventListener('resize', () => { camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight); });
     })();
@@ -534,9 +671,37 @@
       document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
       document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
-      document.getElementById('nav-' + tab).classList.add('active');
-      const titles = { dashboard: 'Dashboard', karyawan: 'Manajemen Karyawan', absensi: 'Riwayat Absensi', shift: 'Shift & Request' };
+      document.getElementById('nav-' + tab)?.classList.add('active');
+      const titles = { dashboard:'Dashboard', karyawan:'Manajemen Karyawan', absensi:'Riwayat Absensi', shift:'Shift', requests:'Requests', pengumuman:'Pengumuman', auditlog:'Audit Log' };
       document.getElementById('pageTitle').textContent = titles[tab] || 'Dashboard';
+      // Load data on tab switch
+      if (tab === 'auditlog') loadAuditLogs();
+      if (tab === 'pengumuman') loadAnnouncements();
+      if (tab === 'requests') loadAllRequests();
+      // Close mobile sidebar
+      if (window.innerWidth < 768) closeSidebar();
+    }
+
+    // ===== MODAL HELPERS =====
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openAddEmployeeModal() { document.getElementById('addEmployeeModal').classList.remove('hidden'); }
+    function openAddShiftModal() { document.getElementById('addShiftModal').classList.remove('hidden'); }
+    function openAddAnnouncementModal() { document.getElementById('addAnnouncementModal').classList.remove('hidden'); }
+    function openStatusModal(empId) { document.getElementById('statusEmpId').value = empId; document.getElementById('statusModal').classList.remove('hidden'); }
+    function openEditEmployeeModal(id) {
+      const emp = allEmployees.find(e => e.id === id); if (!emp) return;
+      document.getElementById('editEmpId').value = emp.id;
+      document.getElementById('editEmpNama').value = emp.nama;
+      document.getElementById('editEmpTelpon').value = emp.noTelpon;
+      document.getElementById('editEmpDepartemen').value = emp.departemen;
+      document.getElementById('editEmpShiftId').value = emp.shiftId;
+      renderShiftOptions('editModalShiftOptions', 'editEmpShiftId', emp.shiftId);
+      document.getElementById('editEmployeeModal').classList.remove('hidden');
+    }
+    function openResetPasswordModal(id, name) {
+      document.getElementById('resetPwdEmpId').value = id;
+      document.getElementById('resetPwdEmpName').textContent = 'Karyawan: ' + name;
+      document.getElementById('resetPasswordModal').classList.remove('hidden');
     }
 
     // ===== LOAD DATA =====
@@ -550,9 +715,16 @@
         document.getElementById('statHadir').textContent = stats.hadir;
         document.getElementById('statTidakHadir').textContent = stats.tidakHadir;
         document.getElementById('statIzin').textContent = stats.izinSakit;
+        document.getElementById('statTelat').textContent = stats.telat || 0;
+        document.getElementById('statLembur').textContent = stats.lembur || 0;
+
+        // Show pending badges
+        if (stats.pendingLeave > 0) document.getElementById('requestBadge').classList.remove('hidden');
+        else document.getElementById('requestBadge').classList.add('hidden');
 
         renderTodayAttendance();
         renderEmployeeTable();
+        renderCharts(stats);
       } catch (err) { console.error(err); }
     }
 
@@ -566,35 +738,89 @@
       } catch (err) { console.error(err); }
     }
 
-    async function loadShiftRequests() {
+    let allRequests = [];
+    let currentRequestFilter = '';
+
+    async function loadAllRequests() {
       try {
-        const res = await API('/api/shift-requests');
-        const requests = await res.json();
-        const pending = requests.filter(r => r.status === 'pending');
-        if (pending.length > 0) { document.getElementById('requestBadge').classList.remove('hidden'); }
-        else { document.getElementById('requestBadge').classList.add('hidden'); }
-        renderShiftRequests(requests);
+        const res = await API('/api/requests');
+        allRequests = await res.json();
+        const pending = allRequests.filter(r => r.status === 'pending');
+        if (pending.length > 0) document.getElementById('requestBadge').classList.remove('hidden');
+        else document.getElementById('requestBadge').classList.add('hidden');
+        renderAllRequests(allRequests, currentRequestFilter);
       } catch (err) { console.error(err); }
     }
 
+    function filterRequests(tipe) {
+      currentRequestFilter = tipe;
+      document.querySelectorAll('.req-filter').forEach(b => { b.classList.remove('active'); b.classList.add('text-blue-300/50'); b.classList.remove('text-blue-300'); });
+      event.target.classList.add('active'); event.target.classList.remove('text-blue-300/50'); event.target.classList.add('text-blue-300');
+      renderAllRequests(allRequests, tipe);
+    }
+
     async function loadAttendance() {
-      const date = document.getElementById('filterDate').value;
-      if (!date) return;
+      const startDate = document.getElementById('filterStartDate').value;
+      const endDate = document.getElementById('filterEndDate').value;
+      if (!startDate || !endDate) return;
       try {
-        const res = await API(`/api/attendance?tanggal=${date}`);
+        const res = await API(`/api/attendance?startDate=${startDate}&endDate=${endDate}`);
         const data = await res.json();
         renderAttendanceTable(data);
       } catch (err) { console.error(err); }
     }
 
+    async function loadAnnouncements() {
+      try {
+        const res = await API('/api/announcements');
+        const data = await res.json();
+        renderAnnouncements(data);
+      } catch (err) { console.error(err); }
+    }
+
+    async function loadAuditLogs() {
+      try {
+        const res = await API('/api/audit-logs?limit=100');
+        const logs = await res.json();
+        renderAuditLogs(logs);
+      } catch (err) { console.error(err); }
+    }
+
+    // ===== CHARTS =====
+    function renderCharts(stats) {
+      // Pie Chart
+      const pieCtx = document.getElementById('pieChart').getContext('2d');
+      if (pieChart) pieChart.destroy();
+      pieChart = new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Hadir', 'Tidak Hadir', 'Izin/Sakit', 'Terlambat'],
+          datasets: [{ data: [stats.hadir, stats.tidakHadir, stats.izinSakit, stats.telat || 0], backgroundColor: ['#22c55e','#ef4444','#f59e0b','#f97316'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, padding: 12 } } }, cutout: '65%' }
+      });
+
+      // Bar Chart
+      const barCtx = document.getElementById('barChart').getContext('2d');
+      if (barChart) barChart.destroy();
+      const wt = stats.weeklyTrend || [];
+      barChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: wt.map(d => d.hari),
+          datasets: [
+            { label: 'Hadir', data: wt.map(d => d.hadir), backgroundColor: '#22c55e', borderRadius: 4 },
+            { label: 'Izin', data: wt.map(d => d.izin), backgroundColor: '#f59e0b', borderRadius: 4 },
+            { label: 'Sakit', data: wt.map(d => d.sakit), backgroundColor: '#f97316', borderRadius: 4 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, padding: 12 } } }, scales: { x: { stacked: true, ticks: { color: '#64748b' }, grid: { display: false } }, y: { stacked: true, ticks: { color: '#64748b' }, grid: { color: 'rgba(59,130,246,0.06)' } } } }
+      });
+    }
+
     // ===== RENDER FUNCTIONS =====
     function getStatusBadge(status) {
-      const map = {
-        hadir: { color: 'bg-green-500/20 text-green-300 border-green-500/30', text: 'Hadir' },
-        izin: { color: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30', text: 'Izin' },
-        sakit: { color: 'bg-orange-500/20 text-orange-300 border-orange-500/30', text: 'Sakit' },
-        tidak_hadir: { color: 'bg-red-500/20 text-red-300 border-red-500/30', text: 'Tidak Hadir' }
-      };
+      const map = { hadir: { color: 'bg-green-500/20 text-green-300 border-green-500/30', text: 'Hadir' }, izin: { color: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30', text: 'Izin' }, sakit: { color: 'bg-orange-500/20 text-orange-300 border-orange-500/30', text: 'Sakit' }, tidak_hadir: { color: 'bg-red-500/20 text-red-300 border-red-500/30', text: 'Tidak Hadir' } };
       const s = map[status] || { color: 'bg-gray-500/20 text-gray-300 border-gray-500/30', text: '-' };
       return `<span class="status-badge ${s.color} border">${s.text}</span>`;
     }
@@ -604,31 +830,33 @@
       return `<span class="shift-badge border border-blue-500/30 text-blue-300" style="background:${shift.warna}20; color:${shift.warna}">${shift.nama}</span>`;
     }
 
+    function getTelatBadge(menit) {
+      if (!menit || menit <= 0) return '<span class="text-green-400/60 text-xs">-</span>';
+      return `<span class="text-xs px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/30">${menit}m</span>`;
+    }
+
+    function getLemburBadge(menit) {
+      if (!menit || menit <= 0) return '<span class="text-blue-300/30 text-xs">-</span>';
+      const jam = Math.floor(menit / 60);
+      const min = menit % 60;
+      return `<span class="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">${jam > 0 ? jam + 'j ' : ''}${min}m</span>`;
+    }
+
     function renderTodayAttendance() {
       const tbody = document.getElementById('todayAttendanceBody');
-      if (!allEmployees.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-blue-300/30">Belum ada data karyawan</td></tr>';
-        return;
-      }
+      if (!allEmployees.length) { tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-blue-300/30">Belum ada data karyawan</td></tr>'; return; }
       tbody.innerHTML = allEmployees.map(emp => {
         const att = emp.todayAttendance;
         return `<tr class="table-row border-b border-blue-500/5">
-          <td class="py-3 px-3">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-xs font-bold">${emp.nama[0]}</div>
-              <span class="text-blue-100 font-medium">${emp.nama}</span>
-            </div>
-          </td>
-          <td class="py-3 px-3 text-blue-300/70">${emp.departemen}</td>
+          <td class="py-3 px-3"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-xs font-bold">${emp.nama[0]}</div><span class="text-blue-100 font-medium text-xs">${emp.nama}</span></div></td>
+          <td class="py-3 px-3 text-blue-300/70 text-xs">${emp.departemen}</td>
           <td class="py-3 px-3">${getShiftBadge(emp.shift)}</td>
-          <td class="py-3 px-3 text-blue-300/70">${att?.jamMasuk || '-'}</td>
-          <td class="py-3 px-3 text-blue-300/70">${att?.jamPulang || '-'}</td>
-          <td class="py-3 px-3">${att ? getStatusBadge(att.status) : '<span class="status-badge bg-gray-500/20 text-gray-400 border border-gray-500/30">Belum Absen</span>'}</td>
-          <td class="py-3 px-3">
-            <button onclick="openStatusModal('${emp.id}')" class="text-blue-400 hover:text-blue-300 text-xs bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20 hover:border-blue-500/40 transition-all">
-              <i class="ri-edit-line mr-1"></i>Set Status
-            </button>
-          </td>
+          <td class="py-3 px-3 text-blue-300/70 font-mono text-xs">${att?.jamMasuk || '-'}</td>
+          <td class="py-3 px-3 text-blue-300/70 font-mono text-xs">${att?.jamPulang || '-'}</td>
+          <td class="py-3 px-3">${att ? getStatusBadge(att.status) : '<span class="status-badge bg-gray-500/20 text-gray-400 border border-gray-500/30">Belum</span>'}</td>
+          <td class="py-3 px-3">${getTelatBadge(att?.telatMenit)}</td>
+          <td class="py-3 px-3">${getLemburBadge(att?.lemburMenit)}</td>
+          <td class="py-3 px-3"><button onclick="openStatusModal('${emp.id}')" class="text-blue-400 hover:text-blue-300 text-xs bg-blue-500/10 px-2 py-1 rounded-lg border border-blue-500/20 hover:border-blue-500/40 transition-all"><i class="ri-edit-line mr-1"></i>Set</button></td>
         </tr>`;
       }).join('');
     }
@@ -637,146 +865,127 @@
       const tbody = document.getElementById('employeeTableBody');
       let emps = allEmployees;
       if (filter) emps = emps.filter(e => e.nama.toLowerCase().includes(filter) || e.email.toLowerCase().includes(filter) || e.departemen.toLowerCase().includes(filter));
-
-      if (!emps.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-blue-300/30">Tidak ada karyawan ditemukan</td></tr>';
-        return;
-      }
+      if (!emps.length) { tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-blue-300/30">Tidak ada karyawan</td></tr>'; return; }
       tbody.innerHTML = emps.map(emp => `<tr class="table-row border-b border-blue-500/5">
-        <td class="py-3 px-3">
-          <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-xs font-bold">${emp.nama[0]}</div>
-            <span class="text-blue-100 font-medium">${emp.nama}</span>
-          </div>
-        </td>
+        <td class="py-3 px-3"><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-xs font-bold">${emp.nama[0]}</div><span class="text-blue-100 font-medium">${emp.nama}</span></div></td>
         <td class="py-3 px-3 text-blue-300/70 text-xs">${emp.email}</td>
         <td class="py-3 px-3 text-blue-300/70">${emp.departemen}</td>
         <td class="py-3 px-3 text-blue-300/70">${emp.noTelpon}</td>
         <td class="py-3 px-3">${getShiftBadge(emp.shift)}</td>
         <td class="py-3 px-3 text-blue-300/50 text-xs">${new Date(emp.tanggalDaftar).toLocaleDateString('id-ID')}</td>
-        <td class="py-3 px-3">
-          <div class="flex gap-1">
-            <button onclick="openEditEmployeeModal('${emp.id}')" class="text-blue-400 hover:text-blue-300 p-1.5 rounded-lg hover:bg-blue-500/10 transition-all" title="Edit"><i class="ri-edit-line"></i></button>
-            <button onclick="openResetPasswordModal('${emp.id}','${emp.nama}')" class="text-yellow-400 hover:text-yellow-300 p-1.5 rounded-lg hover:bg-yellow-500/10 transition-all" title="Reset Password"><i class="ri-key-line"></i></button>
-            <button onclick="confirmDeleteEmployee('${emp.id}','${emp.nama}')" class="text-red-400 hover:text-red-300 p-1.5 rounded-lg hover:bg-red-500/10 transition-all" title="Hapus"><i class="ri-delete-bin-line"></i></button>
-          </div>
-        </td>
+        <td class="py-3 px-3"><div class="flex gap-1">
+          <button onclick="openEditEmployeeModal('${emp.id}')" class="text-blue-400 hover:text-blue-300 p-1.5 rounded-lg hover:bg-blue-500/10 transition-all" title="Edit"><i class="ri-edit-line"></i></button>
+          <button onclick="openResetPasswordModal('${emp.id}','${emp.nama}')" class="text-yellow-400 hover:text-yellow-300 p-1.5 rounded-lg hover:bg-yellow-500/10 transition-all" title="Reset Password"><i class="ri-key-line"></i></button>
+          <button onclick="confirmDeleteEmployee('${emp.id}','${emp.nama}')" class="text-red-400 hover:text-red-300 p-1.5 rounded-lg hover:bg-red-500/10 transition-all" title="Hapus"><i class="ri-delete-bin-line"></i></button>
+        </div></td>
       </tr>`).join('');
     }
 
     function renderAttendanceTable(data) {
       const tbody = document.getElementById('attendanceTableBody');
-      if (!data.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-blue-300/30">Tidak ada data absensi</td></tr>';
-        return;
-      }
+      if (!data.length) { tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-blue-300/30">Tidak ada data absensi</td></tr>'; return; }
       tbody.innerHTML = data.map(a => `<tr class="table-row border-b border-blue-500/5">
-        <td class="py-3 px-3 text-blue-300/70">${a.tanggal}</td>
-        <td class="py-3 px-3 text-blue-100 font-medium">${a.employee?.nama || '-'}</td>
-        <td class="py-3 px-3 text-blue-300/70">${a.employee?.departemen || '-'}</td>
-        <td class="py-3 px-3 text-blue-300/70">${a.jamMasuk || '-'}</td>
-        <td class="py-3 px-3 text-blue-300/70">${a.jamPulang || '-'}</td>
+        <td class="py-3 px-3 text-blue-300/70 text-xs">${a.tanggal}</td>
+        <td class="py-3 px-3 text-blue-100 font-medium text-xs">${a.employee?.nama || '-'}</td>
+        <td class="py-3 px-3 text-blue-300/70 text-xs">${a.employee?.departemen || '-'}</td>
+        <td class="py-3 px-3 text-blue-300/70 font-mono text-xs">${a.jamMasuk || '-'}</td>
+        <td class="py-3 px-3 text-blue-300/70 font-mono text-xs">${a.jamPulang || '-'}</td>
         <td class="py-3 px-3">${getStatusBadge(a.status)}</td>
-        <td class="py-3 px-3 text-blue-300/50 text-xs">${a.keterangan || '-'}</td>
+        <td class="py-3 px-3">${getTelatBadge(a.telatMenit)}</td>
+        <td class="py-3 px-3">${getLemburBadge(a.lemburMenit)}</td>
+        <td class="py-3 px-3 text-blue-300/40 text-xs max-w-[150px] truncate">${a.keterangan || '-'}</td>
       </tr>`).join('');
     }
 
     function renderShiftCards() {
       const container = document.getElementById('shiftCards');
       const icons = { 'Shift Pagi': 'ri-sun-line', 'Shift Siang': 'ri-sun-foggy-line', 'Shift Malam': 'ri-moon-line' };
-      container.innerHTML = allShifts.map(s => `
-        <div class="glass-light rounded-xl p-4 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:${s.warna}20">
-              <i class="${icons[s.nama] || 'ri-time-line'} text-xl" style="color:${s.warna}"></i>
-            </div>
-            <div>
-              <p class="text-sm font-semibold text-blue-100">${s.nama}</p>
-              <p class="text-xs text-blue-300/50">${s.jamMulai} - ${s.jamSelesai}</p>
-            </div>
-          </div>
-          <div class="text-xs text-blue-300/30">${allEmployees.filter(e => e.shiftId === s.id).length} karyawan</div>
+      container.innerHTML = allShifts.map(s => `<div class="glass-light rounded-xl p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:${s.warna}20"><i class="${icons[s.nama] || 'ri-time-line'} text-xl" style="color:${s.warna}"></i></div>
+          <div><p class="text-sm font-semibold text-blue-100">${s.nama}</p><p class="text-xs text-blue-300/50">${s.jamMulai} - ${s.jamSelesai}</p></div>
         </div>
-      `).join('');
+        <div class="text-xs text-blue-300/30">${allEmployees.filter(e => e.shiftId === s.id).length} karyawan</div>
+      </div>`).join('');
     }
 
     function renderShiftOptions(containerId, inputId, selectedId = 'SHF001') {
       const container = document.getElementById(containerId);
       const icons = { 'SHF001': 'ri-sun-line', 'SHF002': 'ri-sun-foggy-line', 'SHF003': 'ri-moon-line' };
-      container.innerHTML = allShifts.map(s => `
-        <div class="shift-card rounded-xl p-2.5 border border-blue-500/20 bg-dark-900/60 text-center cursor-pointer transition-all hover:-translate-y-0.5 ${s.id===selectedId?'selected !border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.3)]':''}" 
-             onclick="document.querySelectorAll('#${containerId} .shift-card').forEach(c=>c.classList.remove('selected','!border-blue-500','shadow-[0_0_20px_rgba(59,130,246,0.3)]'));this.classList.add('selected','!border-blue-500','shadow-[0_0_20px_rgba(59,130,246,0.3)]');document.getElementById('${inputId}').value='${s.id}'">
-          <i class="${icons[s.id] || 'ri-time-line'} text-xl mb-0.5 block" style="color:${s.warna}"></i>
-          <div class="text-[10px] font-semibold text-blue-100">${s.nama.replace('Shift ','')}</div>
-          <div class="text-[9px] text-blue-300/40">${s.jamMulai}-${s.jamSelesai}</div>
-        </div>
-      `).join('');
+      container.innerHTML = allShifts.map(s => `<div class="shift-card rounded-xl p-2.5 border border-blue-500/20 bg-dark-900/60 text-center cursor-pointer transition-all hover:-translate-y-0.5 ${s.id===selectedId?'selected !border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.3)]':''}" onclick="document.querySelectorAll('#${containerId} .shift-card').forEach(c=>c.classList.remove('selected','!border-blue-500','shadow-[0_0_20px_rgba(59,130,246,0.3)]'));this.classList.add('selected','!border-blue-500','shadow-[0_0_20px_rgba(59,130,246,0.3)]');document.getElementById('${inputId}').value='${s.id}'">
+        <i class="${icons[s.id] || 'ri-time-line'} text-xl mb-0.5 block" style="color:${s.warna}"></i>
+        <div class="text-[10px] font-semibold text-blue-100">${s.nama.replace('Shift ','')}</div>
+        <div class="text-[9px] text-blue-300/40">${s.jamMulai}-${s.jamSelesai}</div>
+      </div>`).join('');
     }
 
-    function renderShiftRequests(requests) {
-      const container = document.getElementById('shiftRequestCards');
-      if (!requests.length) {
-        container.innerHTML = '<div class="glass-light rounded-xl p-4 text-center text-blue-300/30 text-sm">Tidak ada request pergantian shift</div>';
-        return;
-      }
-      container.innerHTML = requests.map(r => {
-        const statusColor = r.status === 'pending' ? 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20' : r.status === 'approved' ? 'text-green-400 bg-green-500/10 border-green-500/20' : 'text-red-400 bg-red-500/10 border-red-500/20';
+    function renderAllRequests(requests, filterTipe = '') {
+      const container = document.getElementById('requestCards');
+      let filtered = requests;
+      if (filterTipe) filtered = requests.filter(r => r.tipe === filterTipe);
+      if (!filtered.length) { container.innerHTML = '<div class="glass-light rounded-xl p-4 text-center text-blue-300/30 text-sm">Tidak ada request</div>'; return; }
+      const tipeIcon = { izin: 'ri-door-open-line text-yellow-400', sakit: 'ri-heart-pulse-line text-orange-400', ganti_shift: 'ri-exchange-line text-cyan-400' };
+      const tipeLabel = { izin: 'Izin', sakit: 'Sakit', ganti_shift: 'Ganti Shift' };
+      container.innerHTML = filtered.map(r => {
+        const sc = r.status === 'pending' ? 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20' : r.status === 'approved' ? 'text-green-400 bg-green-500/10 border-green-500/20' : 'text-red-400 bg-red-500/10 border-red-500/20';
+        let detail = '';
+        if (r.tipe === 'ganti_shift') {
+          detail = `<p class="text-xs text-blue-300/50 mb-1"><i class="ri-exchange-line mr-1"></i>${r.currentShift?.nama || '-'} → ${r.requestedShift?.nama || '-'}</p>`;
+        } else {
+          detail = `<p class="text-xs text-blue-300/50"><span class="capitalize font-medium">${tipeLabel[r.tipe] || r.tipe}</span> • ${r.tanggalMulai} s/d ${r.tanggalSelesai} (${r.jumlahHari} hari)</p>`;
+        }
         return `<div class="glass-light rounded-xl p-4">
           <div class="flex items-center justify-between mb-2">
-            <p class="text-sm font-semibold text-blue-100">${r.employee?.nama || '-'}</p>
-            <span class="text-[10px] px-2 py-0.5 rounded-full border ${statusColor} font-medium uppercase">${r.status}</span>
+            <div class="flex items-center gap-2"><i class="${tipeIcon[r.tipe] || 'ri-file-line text-blue-400'} text-lg"></i><p class="text-sm font-semibold text-blue-100">${r.employee?.nama || '-'}</p></div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full border ${sc} font-medium uppercase">${r.status}</span>
           </div>
-          <p class="text-xs text-blue-300/50 mb-1"><i class="ri-exchange-line mr-1"></i>${r.currentShift?.nama || '-'} → ${r.requestedShift?.nama || '-'}</p>
-          <p class="text-xs text-blue-300/40 mb-3">${r.alasan || 'Tidak ada alasan'}</p>
-          ${r.status === 'pending' ? `<div class="flex gap-2">
-            <button onclick="handleShiftRequest('${r.id}','approved')" class="flex-1 text-xs py-1.5 rounded-lg bg-green-500/20 text-green-300 border border-green-500/20 hover:bg-green-500/30 transition-all"><i class="ri-check-line mr-1"></i>Approve</button>
-            <button onclick="handleShiftRequest('${r.id}','rejected')" class="flex-1 text-xs py-1.5 rounded-lg bg-red-500/20 text-red-300 border border-red-500/20 hover:bg-red-500/30 transition-all"><i class="ri-close-line mr-1"></i>Reject</button>
+          ${detail}
+          <p class="text-xs text-blue-300/40 mt-1">${r.alasan || 'Tidak ada alasan'}</p>
+          <p class="text-[10px] text-blue-300/30 mt-1">${new Date(r.createdAt).toLocaleString('id-ID')}</p>
+          ${r.status === 'pending' ? `<div class="flex gap-2 mt-3">
+            <button onclick="handleRequest('${r.id}','approved')" class="flex-1 text-xs py-1.5 rounded-lg bg-green-500/20 text-green-300 border border-green-500/20 hover:bg-green-500/30 transition-all"><i class="ri-check-line mr-1"></i>Approve</button>
+            <button onclick="handleRequest('${r.id}','rejected')" class="flex-1 text-xs py-1.5 rounded-lg bg-red-500/20 text-red-300 border border-red-500/20 hover:bg-red-500/30 transition-all"><i class="ri-close-line mr-1"></i>Reject</button>
           </div>` : ''}
         </div>`;
       }).join('');
     }
 
-    // ===== MODALS =====
-    function openAddEmployeeModal() { document.getElementById('addEmployeeModal').classList.remove('hidden'); }
-    function closeAddEmployeeModal() { document.getElementById('addEmployeeModal').classList.add('hidden'); document.getElementById('addEmployeeForm').reset(); }
-    function openEditEmployeeModal(id) {
-      const emp = allEmployees.find(e => e.id === id);
-      if (!emp) return;
-      document.getElementById('editEmpId').value = emp.id;
-      document.getElementById('editEmpNama').value = emp.nama;
-      document.getElementById('editEmpTelpon').value = emp.noTelpon;
-      document.getElementById('editEmpDepartemen').value = emp.departemen;
-      document.getElementById('editEmpShiftId').value = emp.shiftId;
-      renderShiftOptions('editModalShiftOptions', 'editEmpShiftId', emp.shiftId);
-      document.getElementById('editEmployeeModal').classList.remove('hidden');
+    function renderAnnouncements(data) {
+      const container = document.getElementById('announcementCards');
+      if (!data.length) { container.innerHTML = '<div class="glass-light rounded-xl p-4 text-center text-blue-300/30 text-sm">Belum ada pengumuman</div>'; return; }
+      const priColor = { normal: 'border-blue-500/20', penting: 'border-yellow-500/30', urgent: 'border-red-500/30' };
+      const priIcon = { normal: 'ri-information-line text-blue-400', penting: 'ri-alert-line text-yellow-400', urgent: 'ri-alarm-warning-line text-red-400' };
+      container.innerHTML = data.map(a => `<div class="glass-light rounded-xl p-4 border-l-4 ${priColor[a.prioritas] || priColor.normal}">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2"><i class="${priIcon[a.prioritas] || priIcon.normal}"></i><h4 class="text-sm font-semibold text-blue-100">${a.judul}</h4></div>
+          <button onclick="confirmDeleteAnnouncement('${a.id}','${a.judul}')" class="text-red-400 hover:text-red-300 p-1 rounded hover:bg-red-500/10"><i class="ri-delete-bin-line text-sm"></i></button>
+        </div>
+        <p class="text-sm text-blue-300/60 whitespace-pre-wrap">${a.isi}</p>
+        <p class="text-[10px] text-blue-300/30 mt-2">${a.author} • ${new Date(a.createdAt).toLocaleString('id-ID')}</p>
+      </div>`).join('');
     }
-    function closeEditEmployeeModal() { document.getElementById('editEmployeeModal').classList.add('hidden'); }
-    function openStatusModal(empId) { document.getElementById('statusEmpId').value = empId; document.getElementById('statusModal').classList.remove('hidden'); }
-    function closeStatusModal() { document.getElementById('statusModal').classList.add('hidden'); }
-    function openAddShiftModal() { document.getElementById('addShiftModal').classList.remove('hidden'); }
-    function closeAddShiftModal() { document.getElementById('addShiftModal').classList.add('hidden'); }
+
+    function renderAuditLogs(logs) {
+      const tbody = document.getElementById('auditLogBody');
+      if (!logs.length) { tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-blue-300/30">Belum ada audit log</td></tr>'; return; }
+      const actionColors = { LOGIN: 'text-blue-300', CLOCK_IN: 'text-green-300', CLOCK_OUT: 'text-orange-300', ADD_EMPLOYEE: 'text-cyan-300', DELETE_EMPLOYEE: 'text-red-300', REGISTER: 'text-purple-300' };
+      tbody.innerHTML = logs.map(l => `<tr class="table-row border-b border-blue-500/5">
+        <td class="py-2 px-3 text-blue-300/50 text-xs font-mono">${new Date(l.timestamp).toLocaleString('id-ID')}</td>
+        <td class="py-2 px-3 text-blue-100 text-xs">${l.userName}</td>
+        <td class="py-2 px-3"><span class="text-xs font-medium ${actionColors[l.action] || 'text-blue-300/70'}">${l.action}</span></td>
+        <td class="py-2 px-3 text-blue-300/50 text-xs">${l.detail}</td>
+      </tr>`).join('');
+    }
 
     // ===== ACTIONS =====
     document.getElementById('addEmployeeForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errDiv = document.getElementById('addEmpError');
-      errDiv.classList.add('hidden');
+      const errDiv = document.getElementById('addEmpError'); errDiv.classList.add('hidden');
       try {
-        const res = await API('/api/employees', {
-          method: 'POST',
-          body: JSON.stringify({
-            nama: document.getElementById('empNama').value,
-            email: document.getElementById('empEmail').value,
-            password: document.getElementById('empPassword').value,
-            departemen: document.getElementById('empDepartemen').value,
-            noTelpon: document.getElementById('empTelpon').value,
-            shiftId: document.getElementById('empShiftId').value
-          })
-        });
+        const res = await API('/api/employees', { method: 'POST', body: JSON.stringify({ nama: document.getElementById('empNama').value, email: document.getElementById('empEmail').value, password: document.getElementById('empPassword').value, departemen: document.getElementById('empDepartemen').value, noTelpon: document.getElementById('empTelpon').value, shiftId: document.getElementById('empShiftId').value }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        closeAddEmployeeModal();
-        loadDashboard();
+        closeModal('addEmployeeModal'); document.getElementById('addEmployeeForm').reset(); loadDashboard(); showToast('Karyawan berhasil ditambahkan');
       } catch (err) { errDiv.textContent = err.message; errDiv.classList.remove('hidden'); }
     });
 
@@ -784,145 +993,128 @@
       e.preventDefault();
       try {
         const id = document.getElementById('editEmpId').value;
-        const res = await API(`/api/employees/${id}`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            nama: document.getElementById('editEmpNama').value,
-            departemen: document.getElementById('editEmpDepartemen').value,
-            noTelpon: document.getElementById('editEmpTelpon').value,
-            shiftId: document.getElementById('editEmpShiftId').value
-          })
-        });
+        const res = await API(`/api/employees/${id}`, { method: 'PUT', body: JSON.stringify({ nama: document.getElementById('editEmpNama').value, departemen: document.getElementById('editEmpDepartemen').value, noTelpon: document.getElementById('editEmpTelpon').value, shiftId: document.getElementById('editEmpShiftId').value }) });
         if (!res.ok) throw new Error((await res.json()).error);
-        closeEditEmployeeModal();
-        loadDashboard();
-      } catch (err) { alert(err.message); }
+        closeModal('editEmployeeModal'); loadDashboard(); showToast('Data karyawan diperbarui');
+      } catch (err) { showToast(err.message, 'error'); }
     });
-
-    function confirmDeleteEmployee(id, nama) {
-      showConfirmDialog('Hapus Karyawan', `Yakin ingin menghapus karyawan "${nama}"? Semua data absensi karyawan ini juga akan dihapus.`, 'ri-delete-bin-line', () => deleteEmployee(id));
-    }
-
-    async function deleteEmployee(id) {
-      try {
-        const res = await API(`/api/employees/${id}`, { method: 'DELETE' });
-        if (!res.ok) throw new Error((await res.json()).error);
-        loadDashboard();
-      } catch (err) { alert(err.message); }
-    }
 
     async function submitStatus() {
       try {
-        const res = await API('/api/attendance/status', {
-          method: 'POST',
-          body: JSON.stringify({
-            employeeId: document.getElementById('statusEmpId').value,
-            status: document.getElementById('statusSelect').value,
-            keterangan: document.getElementById('statusKeterangan').value
-          })
-        });
+        const res = await API('/api/attendance/status', { method: 'POST', body: JSON.stringify({ employeeId: document.getElementById('statusEmpId').value, status: document.getElementById('statusSelect').value, keterangan: document.getElementById('statusKeterangan').value }) });
         if (!res.ok) throw new Error((await res.json()).error);
-        closeStatusModal();
-        loadDashboard();
-      } catch (err) { alert(err.message); }
-    }
-
-    async function handleShiftRequest(id, status) {
-      try {
-        const res = await API(`/api/shift-requests/${id}`, { method: 'PUT', body: JSON.stringify({ status }) });
-        if (!res.ok) throw new Error((await res.json()).error);
-        loadShiftRequests();
-        loadDashboard();
-      } catch (err) { alert(err.message); }
+        closeModal('statusModal'); loadDashboard(); showToast('Status absensi diperbarui');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
     document.getElementById('addShiftForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        const res = await API('/api/shifts', {
-          method: 'POST',
-          body: JSON.stringify({
-            nama: document.getElementById('newShiftNama').value,
-            jamMulai: document.getElementById('newShiftMulai').value,
-            jamSelesai: document.getElementById('newShiftSelesai').value
-          })
-        });
+        const res = await API('/api/shifts', { method: 'POST', body: JSON.stringify({ nama: document.getElementById('newShiftNama').value, jamMulai: document.getElementById('newShiftMulai').value, jamSelesai: document.getElementById('newShiftSelesai').value }) });
         if (!res.ok) throw new Error((await res.json()).error);
-        closeAddShiftModal();
-        loadShifts();
-      } catch (err) { alert(err.message); }
+        closeModal('addShiftModal'); document.getElementById('addShiftForm').reset(); loadShifts(); showToast('Shift ditambahkan');
+      } catch (err) { showToast(err.message, 'error'); }
     });
 
-    // ===== SEARCH =====
-    document.getElementById('globalSearch').addEventListener('input', (e) => {
-      renderEmployeeTable(e.target.value.toLowerCase());
-    });
-
-    // ===== RESET PASSWORD =====
-    function openResetPasswordModal(empId, empNama) {
-      document.getElementById('resetPwdEmpId').value = empId;
-      document.getElementById('resetPwdEmpName').textContent = 'Karyawan: ' + empNama;
-      document.getElementById('resetPwdNew').value = 'karyawan123';
-      document.getElementById('resetPasswordModal').classList.remove('hidden');
+    async function handleRequest(id, status) {
+      try {
+        const res = await API(`/api/requests/${id}`, { method: 'PUT', body: JSON.stringify({ status }) });
+        if (!res.ok) throw new Error((await res.json()).error);
+        loadAllRequests(); loadDashboard(); showToast(`Request ${status}`);
+      } catch (err) { showToast(err.message, 'error'); }
     }
-    function closeResetPasswordModal() { document.getElementById('resetPasswordModal').classList.add('hidden'); }
+
+    document.getElementById('addAnnouncementForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await API('/api/announcements', { method: 'POST', body: JSON.stringify({ judul: document.getElementById('annJudul').value, isi: document.getElementById('annIsi').value, prioritas: document.getElementById('annPrioritas').value }) });
+        if (!res.ok) throw new Error((await res.json()).error);
+        closeModal('addAnnouncementModal'); document.getElementById('addAnnouncementForm').reset(); loadAnnouncements(); showToast('Pengumuman diposting');
+      } catch (err) { showToast(err.message, 'error'); }
+    });
 
     async function submitResetPassword() {
       try {
         const id = document.getElementById('resetPwdEmpId').value;
-        const res = await API(`/api/admin/employees/${id}/reset-password`, {
-          method: 'PUT',
-          body: JSON.stringify({ newPassword: document.getElementById('resetPwdNew').value })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        closeResetPasswordModal();
-        alert('Password berhasil di-reset!');
-      } catch (err) { alert(err.message); }
+        const res = await API(`/api/admin/employees/${id}/reset-password`, { method: 'PUT', body: JSON.stringify({ newPassword: document.getElementById('resetPwdNew').value }) });
+        if (!res.ok) throw new Error((await res.json()).error);
+        closeModal('resetPasswordModal'); showToast('Password berhasil di-reset');
+      } catch (err) { showToast(err.message, 'error'); }
     }
 
-    // ===== CONFIRMATION DIALOG =====
-    function showConfirmDialog(title, message, icon, onConfirm) {
-      document.getElementById('confirmTitle').textContent = title;
-      document.getElementById('confirmMessage').textContent = message;
-      document.getElementById('confirmIcon').className = icon + ' text-3xl text-red-400';
-      const actionBtn = document.getElementById('confirmAction');
-      actionBtn.onclick = () => { closeConfirmDialog(); onConfirm(); };
+    function exportCSV() {
+      const startDate = document.getElementById('filterStartDate').value;
+      const endDate = document.getElementById('filterEndDate').value;
+      window.open(`/api/export/attendance?startDate=${startDate}&endDate=${endDate}&token=${token}`, '_blank');
+      // Alternative: direct download
+      fetch(`/api/export/attendance?startDate=${startDate}&endDate=${endDate}`, { headers: { 'Authorization': `Bearer ${token}` } })
+        .then(r => r.blob())
+        .then(blob => { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `laporan-absensi-${startDate}-${endDate}.csv`; a.click(); URL.revokeObjectURL(url); showToast('File CSV berhasil didownload'); })
+        .catch(err => showToast('Gagal export: ' + err.message, 'error'));
+    }
+
+    // ===== CONFIRMATION DIALOGS =====
+    function confirmDeleteEmployee(id, name) {
+      document.getElementById('confirmTitle').textContent = 'Hapus Karyawan';
+      document.getElementById('confirmMessage').textContent = `Yakin ingin menghapus ${name}? Semua data absensi juga akan dihapus.`;
+      document.getElementById('confirmIcon').className = 'ri-delete-bin-line text-3xl text-red-400';
+      document.getElementById('confirmAction').onclick = async () => {
+        closeConfirmDialog();
+        try {
+          const res = await API(`/api/employees/${id}`, { method: 'DELETE' });
+          if (!res.ok) throw new Error((await res.json()).error);
+          loadDashboard(); showToast('Karyawan berhasil dihapus');
+        } catch (err) { showToast(err.message, 'error'); }
+      };
       document.getElementById('confirmDialog').classList.remove('hidden');
     }
+
+    function confirmDeleteAnnouncement(id, title) {
+      document.getElementById('confirmTitle').textContent = 'Hapus Pengumuman';
+      document.getElementById('confirmMessage').textContent = `Yakin ingin menghapus "${title}"?`;
+      document.getElementById('confirmIcon').className = 'ri-delete-bin-line text-3xl text-red-400';
+      document.getElementById('confirmAction').onclick = async () => {
+        closeConfirmDialog();
+        try {
+          const res = await API(`/api/announcements/${id}`, { method: 'DELETE' });
+          if (!res.ok) throw new Error((await res.json()).error);
+          loadAnnouncements(); showToast('Pengumuman dihapus');
+        } catch (err) { showToast(err.message, 'error'); }
+      };
+      document.getElementById('confirmDialog').classList.remove('hidden');
+    }
+
+    function confirmResetDatabase() {
+      document.getElementById('confirmTitle').textContent = 'Reset Database';
+      document.getElementById('confirmMessage').textContent = 'SEMUA data akan dihapus dan dikembalikan ke kondisi awal. Aksi ini tidak bisa dibatalkan!';
+      document.getElementById('confirmIcon').className = 'ri-database-2-line text-3xl text-orange-400';
+      document.getElementById('confirmIconWrap').style.background = 'rgba(249,115,22,0.15)';
+      document.getElementById('confirmAction').onclick = async () => {
+        closeConfirmDialog();
+        try {
+          const res = await API('/api/admin/reset-database', { method: 'POST' });
+          if (!res.ok) throw new Error((await res.json()).error);
+          showToast('Database berhasil di-reset', 'info');
+          setTimeout(() => location.reload(), 1500);
+        } catch (err) { showToast(err.message, 'error'); }
+      };
+      document.getElementById('confirmDialog').classList.remove('hidden');
+    }
+
     function closeConfirmDialog() { document.getElementById('confirmDialog').classList.add('hidden'); }
 
-    // ===== RESET DATABASE =====
-    function confirmResetDatabase() {
-      showConfirmDialog(
-        'Reset Database',
-        'PERINGATAN: Semua data karyawan, absensi, dan shift request akan dihapus! Hanya admin default dan shift default yang tersisa. Tindakan ini TIDAK BISA dibatalkan!',
-        'ri-database-2-line',
-        () => resetDatabase()
-      );
-    }
+    function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); localStorage.removeItem('employee'); window.location.href = '/'; }
 
-    async function resetDatabase() {
-      try {
-        const res = await API('/api/admin/reset-database', { method: 'POST' });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        alert('Database berhasil di-reset! Anda akan di-logout.');
-        localStorage.clear();
-        window.location.href = '/';
-      } catch (err) { alert(err.message); }
-    }
-
-    // ===== LOGOUT =====
-    function logout() {
-      localStorage.clear();
-      window.location.href = '/';
-    }
+    // ===== SEARCH =====
+    document.getElementById('globalSearch').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      renderEmployeeTable(q);
+    });
 
     // ===== INIT LOAD =====
     loadDashboard();
     loadShifts();
-    loadShiftRequests();
+    loadAllRequests();
   </script>
 </body>
 </html>

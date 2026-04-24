@@ -49,6 +49,36 @@
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(59,130,246,0.2); border-radius: 3px; }
+    @media (max-width: 640px) {
+      body { overflow: auto !important; }
+      .h-screen { height: auto !important; min-height: 100vh; }
+      header { padding: 0.75rem 1rem !important; }
+      header .w-12 { width: 2.25rem !important; height: 2.25rem !important; border-radius: 0.75rem !important; }
+      header .w-12 i { font-size: 1rem !important; }
+      header h1 { font-size: 1.125rem !important; }
+      header .text-4xl { font-size: 1.5rem !important; }
+      header .text-\[10px\] { font-size: 8px !important; }
+      .flex-1.flex.flex-col.overflow-hidden.p-6 { padding: 0.75rem !important; gap: 0.75rem !important; }
+      .dept-btn { padding: 0.6rem 0.8rem !important; }
+      .dept-btn .w-10 { width: 2rem !important; height: 2rem !important; }
+      .dept-btn .w-10 i { font-size: 0.9rem !important; }
+      .dept-btn .text-sm { font-size: 0.7rem !important; }
+      .dept-btn .text-\[10px\] { font-size: 8px !important; }
+      .emp-card { padding: 0.75rem !important; }
+      .emp-card .w-16 { width: 2.5rem !important; height: 2.5rem !important; font-size: 0.8rem !important; margin-bottom: 0.4rem !important; }
+      .emp-card .text-sm { font-size: 0.65rem !important; }
+      .emp-card .text-\[10px\] { font-size: 8px !important; }
+      #empGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.5rem !important; }
+      .scale-in, .success-pulse { width: calc(100% - 1.5rem) !important; max-width: none !important; }
+      .glass.rounded-3xl.p-8 { padding: 1.25rem !important; border-radius: 1rem !important; }
+      .glass.rounded-3xl.p-8 .w-20 { width: 3.5rem !important; height: 3.5rem !important; font-size: 1.25rem !important; }
+      .rounded-3xl.p-10 { padding: 1.5rem !important; }
+      #deptList { gap: 0.4rem !important; }
+    }
+    @media (max-width: 360px) {
+      #empGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      header .text-4xl { font-size: 1.25rem !important; }
+    }
   </style>
 </head>
 <body class="text-white min-h-screen font-inter bg-grid">
@@ -56,7 +86,7 @@
   <!-- ====== MAIN LAYOUT ====== -->
   <div class="h-screen flex flex-col">
     <!-- TOP BAR -->
-    <header class="glass px-8 py-4 flex items-center justify-between z-10 shrink-0">
+    <header class="glass px-4 sm:px-8 py-3 sm:py-4 flex items-center justify-between z-10 shrink-0">
       <div class="flex items-center gap-4">
         <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center glow-blue">
           <i class="ri-fingerprint-line text-2xl"></i>
@@ -75,7 +105,7 @@
     </header>
 
     <!-- CONTENT AREA -->
-    <div class="flex-1 flex flex-col overflow-hidden p-6 gap-5">
+    <div class="flex-1 flex flex-col overflow-hidden p-3 sm:p-6 gap-3 sm:gap-5">
       <!-- STEP 1: Department Selection -->
       <div id="stepDept" class="shrink-0">
         <div class="flex items-center gap-3 mb-4">

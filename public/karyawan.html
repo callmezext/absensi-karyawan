@@ -47,23 +47,65 @@
     .shift-card.selected { border-color: #3b82f6 !important; box-shadow: 0 0 20px rgba(59,130,246,0.4); }
     .modal-backdrop { transition: opacity 0.3s ease; }
     .tab-item { transition: all 0.3s ease; cursor: pointer; }
-    .tab-item.active { color: #93c5fd; border-color: #3b82f6; }
+    .tab-item.active { color: #93c5fd; border-color: #3b82f6; background: rgba(59,130,246,0.1); }
     .tab-item:hover { color: #93c5fd; }
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: rgba(15,23,42,0.5); }
     ::-webkit-scrollbar-thumb { background: rgba(59,130,246,0.3); border-radius: 3px; }
-    .confirm-overlay { animation: fadeInOverlay 0.2s ease forwards; }
-    @keyframes fadeInOverlay { from { opacity: 0; } to { opacity: 1; } }
+    .toast { animation: slideInRight 0.4s ease forwards; }
+    @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .toast-exit { animation: slideOutRight 0.3s ease forwards; }
+    @keyframes slideOutRight { to { transform: translateX(100%); opacity: 0; } }
+    .confirm-overlay { animation: fadeInO 0.2s ease forwards; }
+    @keyframes fadeInO { from { opacity: 0; } to { opacity: 1; } }
     .confirm-box { animation: scaleIn 0.25s ease forwards; }
     @keyframes scaleIn { from { transform: translate(-50%,-50%) scale(0.85); opacity: 0; } to { transform: translate(-50%,-50%) scale(1); opacity: 1; } }
+    /* Light mode */
+    body.light-mode { background: #f1f5f9; color: #0f172a; }
+    body.light-mode #three-bg { opacity: 0.3; }
+    body.light-mode .glass { background: rgba(255,255,255,0.85); border-color: rgba(59,130,246,0.2); }
+    body.light-mode .glass-light { background: rgba(255,255,255,0.7); border-color: rgba(59,130,246,0.15); }
+    body.light-mode .text-blue-100, body.light-mode .text-blue-200 { color: #1e293b !important; }
+    body.light-mode .text-blue-300\/50, body.light-mode .text-blue-300\/60, body.light-mode .text-blue-300\/30, body.light-mode .text-blue-300\/40 { color: #64748b !important; }
+    body.light-mode .bg-dark-900\/60, body.light-mode .bg-dark-900\/80, body.light-mode .bg-dark-900\/50 { background: rgba(241,245,249,0.9) !important; }
+    body.light-mode input, body.light-mode select, body.light-mode textarea { color: #0f172a !important; background: rgba(241,245,249,0.9) !important; }
+    @media (max-width: 480px) {
+      .tab-item { padding: 0.3rem 0.4rem !important; font-size: 9px !important; }
+      .tab-item i { font-size: 12px !important; margin-right: 0 !important; }
+      #liveClock { font-size: 2.25rem !important; }
+      .glass.rounded-2xl.p-6 { padding: 1rem !important; }
+      .glass-light.rounded-2xl.p-5 { padding: 0.75rem !important; }
+      table { font-size: 0.65rem !important; }
+      table th, table td { padding: 0.3rem 0.35rem !important; white-space: nowrap; }
+      .max-w-5xl { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+      .grid.grid-cols-2.md\:grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0.5rem !important; }
+      .glass-light.rounded-xl.p-4 { padding: 0.6rem !important; }
+      .glass-light.rounded-xl.p-4 p.text-2xl { font-size: 1.25rem !important; }
+      .absolute.top-1\/2.left-1\/2 { width: calc(100% - 1.5rem) !important; max-width: none !important; }
+      .grid.grid-cols-2.gap-3 { grid-template-columns: 1fr 1fr !important; }
+      header { padding: 0.5rem !important; }
+      header .flex.items-center.gap-3:first-child { gap: 0.4rem !important; }
+      header .flex.items-center.gap-3:first-child .w-9 { width: 1.75rem !important; height: 1.75rem !important; }
+      header .flex.items-center.gap-3:first-child h1 { font-size: 0.8rem !important; }
+      header .flex.items-center.gap-3:first-child p { display: none !important; }
+      .btn-glow.py-3 { padding-top: 0.6rem !important; padding-bottom: 0.6rem !important; font-size: 0.75rem !important; }
+    }
+    @media (max-width: 360px) {
+      .tab-item span { display: none !important; }
+      #liveClock { font-size: 1.75rem !important; }
+      .grid.grid-cols-2.gap-3 button { font-size: 0.7rem !important; padding: 0.5rem !important; }
+    }
   </style>
 </head>
 <body class="bg-dark-950 text-white font-inter">
   <canvas id="three-bg"></canvas>
 
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] space-y-2"></div>
+
   <div class="relative z-10 min-h-screen">
     <!-- Topbar -->
-    <header class="glass sticky top-0 z-20 px-6 py-3 flex items-center justify-between">
+    <header class="glass sticky top-0 z-20 px-2 sm:px-4 md:px-6 py-2 sm:py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center">
           <i class="ri-fingerprint-line text-lg"></i>
@@ -73,17 +115,27 @@
           <p class="text-[9px] text-blue-300/50 uppercase tracking-wider">Employee Dashboard</p>
         </div>
       </div>
-      <div class="flex items-center gap-4">
+      <div class="flex items-center gap-1 sm:gap-2 md:gap-4">
         <!-- Navigation Tabs -->
-        <nav class="hidden md:flex items-center gap-1 bg-dark-900/50 rounded-xl p-1 border border-blue-500/10">
-          <button onclick="switchSection('dashboard')" class="tab-item active text-xs px-3 py-1.5 rounded-lg border border-transparent font-medium" id="tab-dashboard">
-            <i class="ri-dashboard-line mr-1"></i>Dashboard
+        <nav class="flex items-center gap-1 bg-dark-900/50 rounded-xl p-1 border border-blue-500/10 overflow-x-auto">
+          <button onclick="switchSection('dashboard')" class="tab-item active text-[10px] md:text-xs px-2 md:px-3 py-1.5 rounded-lg border border-transparent font-medium whitespace-nowrap" id="tab-dashboard">
+            <i class="ri-dashboard-line mr-1"></i><span class="hidden sm:inline">Dashboard</span>
           </button>
-          <button onclick="switchSection('profil')" class="tab-item text-xs px-3 py-1.5 rounded-lg border border-transparent text-blue-300/60 font-medium" id="tab-profil">
-            <i class="ri-user-settings-line mr-1"></i>Profil
+          <button onclick="switchSection('pengumuman')" class="tab-item text-[10px] md:text-xs px-2 md:px-3 py-1.5 rounded-lg border border-transparent text-blue-300/60 font-medium whitespace-nowrap relative" id="tab-pengumuman">
+            <i class="ri-megaphone-line mr-1"></i><span class="hidden sm:inline">Info</span>
+            <span id="annBadge" class="hidden w-2 h-2 rounded-full bg-red-500 absolute -top-0.5 -right-0.5"></span>
+          </button>
+          <button onclick="switchSection('izin')" class="tab-item text-[10px] md:text-xs px-2 md:px-3 py-1.5 rounded-lg border border-transparent text-blue-300/60 font-medium whitespace-nowrap" id="tab-izin">
+            <i class="ri-file-paper-2-line mr-1"></i><span class="hidden sm:inline">Izin</span>
+          </button>
+          <button onclick="switchSection('profil')" class="tab-item text-[10px] md:text-xs px-2 md:px-3 py-1.5 rounded-lg border border-transparent text-blue-300/60 font-medium whitespace-nowrap" id="tab-profil">
+            <i class="ri-user-settings-line mr-1"></i><span class="hidden sm:inline">Profil</span>
           </button>
         </nav>
-        <div class="text-right hidden sm:block">
+        <button onclick="toggleTheme()" class="text-blue-300 hover:text-blue-100 p-2 rounded-xl hover:bg-blue-500/10 transition-all" title="Toggle Theme">
+          <i class="ri-moon-line text-lg" id="themeIcon"></i>
+        </button>
+        <div class="text-right hidden md:block">
           <p class="text-sm font-medium text-blue-100" id="userName">Karyawan</p>
           <p class="text-[10px] text-blue-300/50" id="userDept">Departemen</p>
         </div>
@@ -95,7 +147,7 @@
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-5xl mx-auto p-6 space-y-6">
+    <main class="max-w-5xl mx-auto p-2 sm:p-4 md:p-6 space-y-4 sm:space-y-6">
       <!-- ======================== DASHBOARD SECTION ======================== -->
       <div id="section-dashboard">
         <!-- Clock + Profile Row -->
@@ -103,24 +155,20 @@
           <!-- Live Clock & Actions -->
           <div class="lg:col-span-2 glass rounded-2xl p-6 glow-blue fade-in">
             <div class="flex flex-col md:flex-row items-center gap-6">
-              <!-- Digital Clock -->
               <div class="clock-container text-center">
-                <div class="text-6xl font-bold bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent tabular-nums" id="liveClock">00:00:00</div>
+                <div class="text-3xl sm:text-5xl md:text-6xl font-bold bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent tabular-nums" id="liveClock">00:00:00</div>
                 <p class="text-sm text-blue-300/50 mt-1" id="liveDate">-</p>
               </div>
-              <!-- Clock Actions -->
               <div class="flex-1 w-full space-y-3">
                 <div id="attendanceStatus" class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10">
                   <p class="text-xs text-blue-300/50 mb-1">Status Hari Ini</p>
                   <p class="text-sm font-semibold text-blue-100" id="todayStatus">Memuat...</p>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
-                  <button onclick="clockIn()" id="btnClockIn"
-                    class="btn-glow py-3 rounded-xl bg-gradient-to-r from-green-600 to-green-500 text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none">
+                  <button onclick="clockIn()" id="btnClockIn" class="btn-glow py-3 rounded-xl bg-gradient-to-r from-green-600 to-green-500 text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none">
                     <i class="ri-login-box-line text-lg"></i>Clock In
                   </button>
-                  <button onclick="confirmClockOut()" id="btnClockOut"
-                    class="btn-glow py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none" disabled>
+                  <button onclick="confirmClockOut()" id="btnClockOut" class="btn-glow py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:transform-none disabled:hover:shadow-none" disabled>
                     <i class="ri-logout-box-r-line text-lg"></i>Clock Out
                   </button>
                 </div>
@@ -142,7 +190,7 @@
               <i class="ri-exchange-line"></i>Request Ganti Shift
             </button>
             <div id="pendingShiftRequest" class="hidden mt-3 p-2 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-yellow-300 text-xs text-center">
-              <i class="ri-time-line mr-1"></i>Request pergantian shift sedang diproses
+              <i class="ri-time-line mr-1"></i>Request shift sedang diproses
             </div>
           </div>
         </div>
@@ -169,29 +217,53 @@
 
         <!-- Attendance History -->
         <div class="glass-light rounded-2xl p-5 fade-in">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
             <h3 class="text-base font-semibold text-blue-100"><i class="ri-calendar-check-line mr-2 text-blue-400"></i>Riwayat Absensi</h3>
-            <div class="flex items-center gap-2">
-              <select id="filterMonth" class="input-glow px-3 py-1.5 rounded-lg bg-dark-900/60 border border-blue-500/15 text-white text-xs focus:outline-none focus:border-blue-500">
-              </select>
-            </div>
+            <select id="filterMonth" class="input-glow px-3 py-1.5 rounded-lg bg-dark-900/60 border border-blue-500/15 text-white text-xs focus:outline-none focus:border-blue-500"></select>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
               <thead>
                 <tr class="border-b border-blue-500/10">
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Tanggal</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Jam Masuk</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Jam Pulang</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Masuk</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Pulang</th>
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Durasi</th>
                   <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Status</th>
-                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Keterangan</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Telat</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Lembur</th>
+                  <th class="text-left py-3 px-3 text-blue-300/60 font-medium text-xs uppercase">Ket</th>
                 </tr>
               </thead>
               <tbody id="historyTableBody">
-                <tr><td colspan="6" class="text-center py-8 text-blue-300/30">Memuat data...</td></tr>
+                <tr><td colspan="8" class="text-center py-8 text-blue-300/30">Memuat data...</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== PENGUMUMAN SECTION ======================== -->
+      <div id="section-pengumuman" class="hidden space-y-6">
+        <div class="glass rounded-2xl p-6 glow-blue fade-in">
+          <h3 class="text-lg font-semibold text-blue-100 mb-4"><i class="ri-megaphone-line mr-2 text-blue-400"></i>Pengumuman Perusahaan</h3>
+          <div id="announcementList" class="space-y-3">
+            <div class="text-center py-8 text-blue-300/30 text-sm">Memuat pengumuman...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== IZIN & CUTI SECTION ======================== -->
+      <div id="section-izin" class="hidden space-y-6">
+        <div class="glass rounded-2xl p-6 glow-blue fade-in">
+          <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-semibold text-blue-100"><i class="ri-file-paper-2-line mr-2 text-blue-400"></i>Pengajuan Izin / Sakit</h3>
+            <button onclick="openLeaveRequestModal()" class="btn-glow px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white text-sm font-medium flex items-center gap-2">
+              <i class="ri-add-line"></i>Ajukan Baru
+            </button>
+          </div>
+          <div id="myLeaveList" class="space-y-3">
+            <div class="text-center py-8 text-blue-300/30 text-sm">Memuat data...</div>
           </div>
         </div>
       </div>
@@ -203,41 +275,19 @@
           <h3 class="text-lg font-semibold text-blue-100 mb-6"><i class="ri-user-3-line mr-2 text-blue-400"></i>Data Profil Anda</h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="space-y-4">
-              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10">
-                <p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Nama Lengkap</p>
-                <p class="text-sm font-semibold text-blue-100" id="profileNama">-</p>
-              </div>
-              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10">
-                <p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Email</p>
-                <p class="text-sm font-semibold text-blue-100" id="profileEmail">-</p>
-              </div>
-              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10">
-                <p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">No. Telepon</p>
-                <p class="text-sm font-semibold text-blue-100" id="profileTelpon">-</p>
-              </div>
+              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10"><p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Nama Lengkap</p><p class="text-sm font-semibold text-blue-100" id="profileNama">-</p></div>
+              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10"><p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Email</p><p class="text-sm font-semibold text-blue-100" id="profileEmail">-</p></div>
+              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10"><p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">No. Telepon</p><p class="text-sm font-semibold text-blue-100" id="profileTelpon">-</p></div>
             </div>
             <div class="space-y-4">
-              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10">
-                <p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Departemen</p>
-                <p class="text-sm font-semibold text-blue-100" id="profileDept">-</p>
-              </div>
-              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10">
-                <p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Shift</p>
-                <p class="text-sm font-semibold text-blue-100" id="profileShift">-</p>
-              </div>
-              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10">
-                <p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Tanggal Daftar</p>
-                <p class="text-sm font-semibold text-blue-100" id="profileTglDaftar">-</p>
-              </div>
+              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10"><p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Departemen</p><p class="text-sm font-semibold text-blue-100" id="profileDept">-</p></div>
+              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10"><p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Shift</p><p class="text-sm font-semibold text-blue-100" id="profileShift">-</p></div>
+              <div class="p-3 rounded-xl bg-dark-900/50 border border-blue-500/10"><p class="text-[10px] text-blue-300/40 uppercase tracking-wider mb-1">Tanggal Daftar</p><p class="text-sm font-semibold text-blue-100" id="profileTglDaftar">-</p></div>
             </div>
           </div>
-          <div class="flex gap-3 mt-6">
-            <button onclick="openEditProfileModal()" class="btn-glow flex-1 py-2.5 rounded-xl border border-blue-500/20 text-blue-300 text-sm hover:bg-blue-500/10 transition-all flex items-center justify-center gap-2">
-              <i class="ri-edit-line"></i>Edit Profil
-            </button>
-            <button onclick="openChangePasswordModal()" class="btn-glow flex-1 py-2.5 rounded-xl border border-yellow-500/20 text-yellow-300 text-sm hover:bg-yellow-500/10 transition-all flex items-center justify-center gap-2">
-              <i class="ri-key-line"></i>Ganti Password
-            </button>
+          <div class="flex gap-3 mt-6 flex-wrap">
+            <button onclick="openEditProfileModal()" class="btn-glow flex-1 py-2.5 rounded-xl border border-blue-500/20 text-blue-300 text-sm hover:bg-blue-500/10 transition-all flex items-center justify-center gap-2"><i class="ri-edit-line"></i>Edit Profil</button>
+            <button onclick="openChangePasswordModal()" class="btn-glow flex-1 py-2.5 rounded-xl border border-yellow-500/20 text-yellow-300 text-sm hover:bg-yellow-500/10 transition-all flex items-center justify-center gap-2"><i class="ri-key-line"></i>Ganti Password</button>
           </div>
         </div>
 
@@ -252,59 +302,65 @@
     </main>
   </div>
 
+  <!-- =============== MODALS =============== -->
   <!-- Shift Request Modal -->
   <div id="shiftRequestModal" class="fixed inset-0 z-50 hidden">
-    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeShiftRequestModal()"></div>
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('shiftRequestModal')"></div>
     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md">
       <div class="glass rounded-2xl p-6 glow-blue">
         <div class="flex items-center justify-between mb-5">
           <h3 class="text-lg font-semibold text-blue-100"><i class="ri-exchange-line mr-2 text-blue-400"></i>Request Pergantian Shift</h3>
-          <button onclick="closeShiftRequestModal()" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
+          <button onclick="closeModal('shiftRequestModal')" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
         </div>
-        <div class="mb-4 p-3 rounded-xl bg-dark-900/50 border border-blue-500/10">
-          <p class="text-xs text-blue-300/50">Shift Saat Ini</p>
-          <p class="text-sm font-semibold text-blue-100" id="currentShiftLabel">-</p>
-        </div>
-        <div class="mb-4">
-          <label class="block text-xs font-medium text-blue-200 mb-2">Pilih Shift Baru</label>
-          <div id="requestShiftOptions" class="grid grid-cols-3 gap-3"></div>
-          <input type="hidden" id="requestShiftId">
-        </div>
-        <div class="mb-4">
-          <label class="block text-xs font-medium text-blue-200 mb-1">Alasan</label>
-          <textarea id="requestAlasan" rows="2" placeholder="Alasan pergantian shift..." class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500 resize-none placeholder-blue-300/30"></textarea>
-        </div>
+        <div class="mb-4 p-3 rounded-xl bg-dark-900/50 border border-blue-500/10"><p class="text-xs text-blue-300/50">Shift Saat Ini</p><p class="text-sm font-semibold text-blue-100" id="currentShiftLabel">-</p></div>
+        <div class="mb-4"><label class="block text-xs font-medium text-blue-200 mb-2">Pilih Shift Baru</label><div id="requestShiftOptions" class="grid grid-cols-3 gap-3"></div><input type="hidden" id="requestShiftId"></div>
+        <div class="mb-4"><label class="block text-xs font-medium text-blue-200 mb-1">Alasan</label><textarea id="requestAlasan" rows="2" placeholder="Alasan pergantian shift..." class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500 resize-none placeholder-blue-300/30"></textarea></div>
         <div id="requestError" class="hidden mb-3 p-2 rounded-xl bg-red-500/20 border border-red-500/30 text-red-300 text-xs text-center"></div>
-        <button onclick="submitShiftRequest()" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2">
-          <i class="ri-send-plane-line"></i>Kirim Request
-        </button>
+        <button onclick="submitShiftRequest()" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2"><i class="ri-send-plane-line"></i>Kirim Request</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leave Request Modal -->
+  <div id="leaveRequestModal" class="fixed inset-0 z-50 hidden">
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('leaveRequestModal')"></div>
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md">
+      <div class="glass rounded-2xl p-6 glow-blue">
+        <div class="flex items-center justify-between mb-5">
+          <h3 class="text-lg font-semibold text-blue-100"><i class="ri-file-paper-2-line mr-2 text-blue-400"></i>Ajukan Izin / Sakit</h3>
+          <button onclick="closeModal('leaveRequestModal')" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
+        </div>
+        <form id="leaveRequestForm" class="space-y-4">
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Jenis</label>
+            <select id="leaveJenis" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
+              <option value="izin" class="bg-gray-900">Izin</option><option value="sakit" class="bg-gray-900">Sakit</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">Tanggal Mulai</label><input type="date" id="leaveMulai" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+            <div><label class="block text-xs font-medium text-blue-200 mb-1">Tanggal Selesai</label><input type="date" id="leaveSelesai" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+          </div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Alasan</label><textarea id="leaveAlasan" rows="2" required placeholder="Jelaskan alasan..." class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500 resize-none placeholder-blue-300/30"></textarea></div>
+          <div id="leaveError" class="hidden p-2 rounded-xl bg-red-500/20 border border-red-500/30 text-red-300 text-xs text-center"></div>
+          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2"><i class="ri-send-plane-line"></i>Kirim Pengajuan</button>
+        </form>
       </div>
     </div>
   </div>
 
   <!-- Edit Profile Modal -->
   <div id="editProfileModal" class="fixed inset-0 z-50 hidden">
-    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeEditProfileModal()"></div>
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('editProfileModal')"></div>
     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md">
       <div class="glass rounded-2xl p-6 glow-blue">
         <div class="flex items-center justify-between mb-5">
           <h3 class="text-lg font-semibold text-blue-100"><i class="ri-edit-line mr-2 text-blue-400"></i>Edit Profil</h3>
-          <button onclick="closeEditProfileModal()" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
+          <button onclick="closeModal('editProfileModal')" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
         </div>
         <form id="editProfileForm" class="space-y-4">
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Nama Lengkap</label>
-            <input type="text" id="editProfileNama" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">No. Telepon</label>
-            <input type="tel" id="editProfileTelpon" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-          </div>
-          <div id="editProfileError" class="hidden p-2 rounded-xl bg-red-500/20 border border-red-500/30 text-red-300 text-xs text-center"></div>
-          <div id="editProfileSuccess" class="hidden p-2 rounded-xl bg-green-500/20 border border-green-500/30 text-green-300 text-xs text-center"></div>
-          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2">
-            <i class="ri-save-line"></i>Simpan Perubahan
-          </button>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Nama Lengkap</label><input type="text" id="editProfileNama" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">No. Telepon</label><input type="tel" id="editProfileTelpon" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2"><i class="ri-save-line"></i>Simpan</button>
         </form>
       </div>
     </div>
@@ -312,37 +368,25 @@
 
   <!-- Change Password Modal -->
   <div id="changePasswordModal" class="fixed inset-0 z-50 hidden">
-    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeChangePasswordModal()"></div>
+    <div class="modal-backdrop absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('changePasswordModal')"></div>
     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md">
       <div class="glass rounded-2xl p-6 glow-blue">
         <div class="flex items-center justify-between mb-5">
           <h3 class="text-lg font-semibold text-blue-100"><i class="ri-key-line mr-2 text-yellow-400"></i>Ganti Password</h3>
-          <button onclick="closeChangePasswordModal()" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
+          <button onclick="closeModal('changePasswordModal')" class="text-blue-300/50 hover:text-blue-300"><i class="ri-close-line text-2xl"></i></button>
         </div>
         <form id="changePasswordForm" class="space-y-4">
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Password Lama</label>
-            <input type="password" id="pwdCurrent" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Password Baru</label>
-            <input type="password" id="pwdNew" required minlength="6" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-blue-200 mb-1">Konfirmasi Password Baru</label>
-            <input type="password" id="pwdConfirm" required minlength="6" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500">
-          </div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Password Lama</label><input type="password" id="pwdCurrent" required class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Password Baru</label><input type="password" id="pwdNew" required minlength="6" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
+          <div><label class="block text-xs font-medium text-blue-200 mb-1">Konfirmasi Password Baru</label><input type="password" id="pwdConfirm" required minlength="6" class="input-glow w-full px-3 py-2 rounded-xl bg-dark-900/80 border border-blue-500/20 text-white text-sm focus:outline-none focus:border-blue-500"></div>
           <div id="pwdError" class="hidden p-2 rounded-xl bg-red-500/20 border border-red-500/30 text-red-300 text-xs text-center"></div>
-          <div id="pwdSuccess" class="hidden p-2 rounded-xl bg-green-500/20 border border-green-500/30 text-green-300 text-xs text-center"></div>
-          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-600 to-yellow-500 text-white font-medium text-sm flex items-center justify-center gap-2">
-            <i class="ri-lock-password-line"></i>Ubah Password
-          </button>
+          <button type="submit" class="btn-glow w-full py-2.5 rounded-xl bg-gradient-to-r from-yellow-600 to-yellow-500 text-white font-medium text-sm flex items-center justify-center gap-2"><i class="ri-lock-password-line"></i>Ubah Password</button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Confirmation Dialog (reusable) -->
+  <!-- Confirmation Dialog -->
   <div id="confirmDialog" class="fixed inset-0 z-[60] hidden">
     <div class="confirm-overlay absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
     <div class="confirm-box absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm">
@@ -367,13 +411,35 @@
     if (!token || user.role !== 'karyawan') { window.location.href = '/'; }
     const API = (url, opts = {}) => fetch(url, { ...opts, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...opts.headers } });
 
-    let myProfile = null;
-    let myAttendance = [];
-    let allShifts = [];
+    let myProfile = null, myAttendance = [], allShifts = [];
 
     // ===== INIT =====
     document.getElementById('userName').textContent = user.nama || 'Karyawan';
     document.getElementById('avatarInitial').textContent = (user.nama || 'K')[0].toUpperCase();
+
+    // ===== THEME =====
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+      document.getElementById('themeIcon').className = isLight ? 'ri-sun-line text-lg' : 'ri-moon-line text-lg';
+    }
+    if (localStorage.getItem('theme') === 'light') toggleTheme();
+
+    // ===== TOAST =====
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const icons = { success: 'ri-check-line', error: 'ri-error-warning-line', info: 'ri-information-line' };
+      const colors = { success: 'from-green-600 to-green-500', error: 'from-red-600 to-red-500', info: 'from-blue-600 to-blue-500' };
+      toast.className = `toast px-5 py-3 rounded-xl text-sm font-medium text-white shadow-lg bg-gradient-to-r ${colors[type] || colors.success} flex items-center gap-2`;
+      toast.innerHTML = `<i class="${icons[type] || icons.success}"></i>${message}`;
+      container.appendChild(toast);
+      setTimeout(() => { toast.classList.add('toast-exit'); setTimeout(() => toast.remove(), 300); }, 3000);
+    }
+
+    // ===== MODAL HELPERS =====
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     // ===== SECTION SWITCHING =====
     function switchSection(section) {
@@ -381,8 +447,9 @@
       document.querySelectorAll('.tab-item').forEach(t => { t.classList.remove('active'); t.classList.add('text-blue-300/60'); });
       document.getElementById('section-' + section).classList.remove('hidden');
       const tab = document.getElementById('tab-' + section);
-      tab.classList.add('active');
-      tab.classList.remove('text-blue-300/60');
+      tab.classList.add('active'); tab.classList.remove('text-blue-300/60');
+      if (section === 'pengumuman') loadAnnouncements();
+      if (section === 'izin') loadMyLeaveRequests();
     }
 
     // ===== THREE.JS BACKGROUND =====
@@ -396,42 +463,15 @@
       camera.position.z = 40;
       const count = 1200;
       const positions = new Float32Array(count * 3);
-      for (let i = 0; i < count * 3; i += 3) {
-        positions[i] = (Math.random()-0.5)*100; positions[i+1] = (Math.random()-0.5)*100; positions[i+2] = (Math.random()-0.5)*100;
-      }
+      for (let i = 0; i < count * 3; i += 3) { positions[i] = (Math.random()-0.5)*100; positions[i+1] = (Math.random()-0.5)*100; positions[i+2] = (Math.random()-0.5)*100; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       const particles = new THREE.Points(geo, new THREE.PointsMaterial({ size:0.1, color:0x3b82f6, transparent:true, opacity:0.5, blending:THREE.AdditiveBlending }));
       scene.add(particles);
-      for (let i = 0; i < 3; i++) {
-        const torus = new THREE.Mesh(
-          new THREE.TorusGeometry(8 + i*4, 0.02, 8, 100),
-          new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.1 + i*0.02 })
-        );
-        torus.rotation.x = Math.PI/2 + i*0.3;
-        torus.position.y = -10;
-        torus.userData = { speed: 0.001 + i*0.0005 };
-        scene.add(torus);
-      }
-      const gridPositions = [];
-      for (let i = -50; i <= 50; i += 3) {
-        gridPositions.push(-50,-18,i, 50,-18,i);
-        gridPositions.push(i,-18,-50, i,-18,50);
-      }
-      const gridGeo = new THREE.BufferGeometry();
-      gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPositions, 3));
-      scene.add(new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ color:0x1e40af, transparent:true, opacity:0.08 })));
+      for (let i = 0; i < 3; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(8+i*4,0.02,8,100), new THREE.MeshBasicMaterial({ color:0x3b82f6, transparent:true, opacity:0.1+i*0.02 })); t.rotation.x = Math.PI/2+i*0.3; t.position.y = -10; t.userData = { speed: 0.001+i*0.0005 }; scene.add(t); }
       let mouseX = 0, mouseY = 0;
       document.addEventListener('mousemove', e => { mouseX=(e.clientX/window.innerWidth-0.5)*2; mouseY=(e.clientY/window.innerHeight-0.5)*2; });
-      function animate() {
-        requestAnimationFrame(animate);
-        particles.rotation.y += 0.0002;
-        scene.children.forEach(c => { if (c.userData?.speed) c.rotation.z += c.userData.speed; });
-        camera.position.x += (mouseX*2 - camera.position.x)*0.01;
-        camera.position.y += (-mouseY*2 - camera.position.y)*0.01;
-        camera.lookAt(0,0,0);
-        renderer.render(scene, camera);
-      }
+      function animate() { requestAnimationFrame(animate); particles.rotation.y += 0.0002; scene.children.forEach(c => { if (c.userData?.speed) c.rotation.z += c.userData.speed; }); camera.position.x += (mouseX*2-camera.position.x)*0.01; camera.position.y += (-mouseY*2-camera.position.y)*0.01; camera.lookAt(0,0,0); renderer.render(scene, camera); }
       animate();
       window.addEventListener('resize', () => { camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight); });
     })();
@@ -442,26 +482,21 @@
       document.getElementById('liveClock').textContent = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     }
-    setInterval(updateClock, 1000);
-    updateClock();
+    setInterval(updateClock, 1000); updateClock();
 
     // ===== LOAD PROFILE =====
     async function loadProfile() {
       try {
-        const res = await API('/api/me');
-        myProfile = await res.json();
+        const res = await API('/api/me'); myProfile = await res.json();
         document.getElementById('userName').textContent = myProfile.nama;
         document.getElementById('userDept').textContent = myProfile.employee?.departemen || '-';
         document.getElementById('avatarInitial').textContent = myProfile.nama[0].toUpperCase();
-
-        // Profile section data
         document.getElementById('profileNama').textContent = myProfile.nama || '-';
         document.getElementById('profileEmail').textContent = myProfile.email || '-';
         document.getElementById('profileTelpon').textContent = myProfile.employee?.noTelpon || '-';
         document.getElementById('profileDept').textContent = myProfile.employee?.departemen || '-';
         document.getElementById('profileShift').textContent = myProfile.shift ? `${myProfile.shift.nama} (${myProfile.shift.jamMulai} - ${myProfile.shift.jamSelesai})` : '-';
         document.getElementById('profileTglDaftar').textContent = myProfile.employee ? new Date(myProfile.employee.tanggalDaftar).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '-';
-
         if (myProfile.shift) {
           document.getElementById('shiftName').textContent = myProfile.shift.nama;
           document.getElementById('shiftTime').textContent = `${myProfile.shift.jamMulai} - ${myProfile.shift.jamSelesai}`;
@@ -485,18 +520,19 @@
         const statusDiv = document.getElementById('todayStatus');
         const btnIn = document.getElementById('btnClockIn');
         const btnOut = document.getElementById('btnClockOut');
-        if (!todayAtt) {
-          statusDiv.innerHTML = '<span class="text-blue-300/50">Belum melakukan presensi hari ini</span>';
-          btnIn.disabled = false; btnOut.disabled = true;
-        } else if (todayAtt.status === 'izin' || todayAtt.status === 'sakit') {
-          const label = todayAtt.status === 'izin' ? 'Izin' : 'Sakit';
-          statusDiv.innerHTML = `<span class="text-yellow-400">${label}</span> — ${todayAtt.keterangan || 'Tidak ada keterangan'}`;
+        if (!todayAtt) { statusDiv.innerHTML = '<span class="text-blue-300/50">Belum melakukan presensi hari ini</span>'; btnIn.disabled = false; btnOut.disabled = true; }
+        else if (todayAtt.status === 'izin' || todayAtt.status === 'sakit') {
+          statusDiv.innerHTML = `<span class="text-yellow-400 capitalize">${todayAtt.status}</span> — ${todayAtt.keterangan || 'Tidak ada keterangan'}`;
           btnIn.disabled = true; btnOut.disabled = true;
         } else if (!todayAtt.jamPulang) {
-          statusDiv.innerHTML = `<span class="text-green-400">Sudah Clock In</span> jam <span class="text-blue-100 font-mono">${todayAtt.jamMasuk}</span>`;
+          let extra = '';
+          if (todayAtt.telatMenit > 0) extra = ` <span class="text-orange-400 text-xs">(Telat ${todayAtt.telatMenit}m)</span>`;
+          statusDiv.innerHTML = `<span class="text-green-400">Sudah Clock In</span> jam <span class="text-blue-100 font-mono">${todayAtt.jamMasuk}</span>${extra}`;
           btnIn.disabled = true; btnOut.disabled = false;
         } else {
-          statusDiv.innerHTML = `<span class="text-blue-400">Selesai</span> — Masuk: <span class="font-mono">${todayAtt.jamMasuk}</span> Pulang: <span class="font-mono">${todayAtt.jamPulang}</span>`;
+          let extra = '';
+          if (todayAtt.lemburMenit > 0) extra = ` <span class="text-purple-400 text-xs">(Lembur ${todayAtt.lemburMenit}m)</span>`;
+          statusDiv.innerHTML = `<span class="text-blue-400">Selesai</span> — Masuk: <span class="font-mono">${todayAtt.jamMasuk}</span> Pulang: <span class="font-mono">${todayAtt.jamPulang}</span>${extra}`;
           btnIn.disabled = true; btnOut.disabled = true;
         }
       } catch (err) { console.error(err); }
@@ -521,12 +557,11 @@
     function populateMonthFilter() {
       const select = document.getElementById('filterMonth');
       const months = new Set();
-      myAttendance.forEach(a => { months.add(a.tanggal.substring(0, 7)); });
+      myAttendance.forEach(a => months.add(a.tanggal.substring(0, 7)));
       const sorted = [...months].sort().reverse();
       select.innerHTML = '<option value="">Semua</option>' + sorted.map(m => {
         const [y, mon] = m.split('-');
-        const label = new Date(y, parseInt(mon)-1).toLocaleDateString('id-ID', { year: 'numeric', month: 'long' });
-        return `<option value="${m}">${label}</option>`;
+        return `<option value="${m}">${new Date(y, parseInt(mon)-1).toLocaleDateString('id-ID', { year: 'numeric', month: 'long' })}</option>`;
       }).join('');
       select.addEventListener('change', () => {
         const val = select.value;
@@ -537,10 +572,7 @@
 
     function renderHistory(data) {
       const tbody = document.getElementById('historyTableBody');
-      if (!data.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-blue-300/30">Belum ada riwayat absensi</td></tr>';
-        return;
-      }
+      if (!data.length) { tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-blue-300/30">Belum ada riwayat absensi</td></tr>'; return; }
       const statusMap = {
         hadir: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-green-500/20 text-green-300 border border-green-500/30">Hadir</span>',
         izin: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-yellow-500/20 text-yellow-300 border border-yellow-500/30">Izin</span>',
@@ -552,17 +584,20 @@
         if (a.jamMasuk && a.jamPulang && a.jamMasuk !== '-' && a.jamPulang !== '-') {
           const [h1,m1] = a.jamMasuk.split(':').map(Number);
           const [h2,m2] = a.jamPulang.split(':').map(Number);
-          let mins = (h2*60+m2) - (h1*60+m1);
-          if (mins < 0) mins += 24*60;
+          let mins = (h2*60+m2) - (h1*60+m1); if (mins < 0) mins += 24*60;
           durasi = `${Math.floor(mins/60)}j ${mins%60}m`;
         }
+        const telatMenit = a.telatMenit || 0;
+        const lemburMenit = a.lemburMenit || 0;
         return `<tr class="table-row border-b border-blue-500/5">
-          <td class="py-3 px-3 text-blue-100">${new Date(a.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</td>
+          <td class="py-3 px-3 text-blue-100 text-xs">${new Date(a.tanggal).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' })}</td>
           <td class="py-3 px-3 text-blue-300/70 font-mono text-xs">${a.jamMasuk || '-'}</td>
           <td class="py-3 px-3 text-blue-300/70 font-mono text-xs">${a.jamPulang || '-'}</td>
           <td class="py-3 px-3 text-blue-300/70 text-xs">${durasi}</td>
           <td class="py-3 px-3">${statusMap[a.status] || '-'}</td>
-          <td class="py-3 px-3 text-blue-300/40 text-xs">${a.keterangan || '-'}</td>
+          <td class="py-3 px-3">${telatMenit > 0 ? `<span class="text-xs px-1.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/30">${telatMenit}m</span>` : '<span class="text-xs text-green-400/50">-</span>'}</td>
+          <td class="py-3 px-3">${lemburMenit > 0 ? `<span class="text-xs px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">${Math.floor(lemburMenit/60) > 0 ? Math.floor(lemburMenit/60)+'j ' : ''}${lemburMenit%60}m</span>` : '<span class="text-xs text-blue-300/30">-</span>'}</td>
+          <td class="py-3 px-3 text-blue-300/40 text-xs max-w-[100px] truncate">${a.keterangan || '-'}</td>
         </tr>`;
       }).join('');
     }
@@ -570,247 +605,211 @@
     // ===== CLOCK IN =====
     async function clockIn() {
       const btn = document.getElementById('btnClockIn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="ri-loader-4-line animate-spin"></i>Memproses...';
+      btn.disabled = true; btn.innerHTML = '<i class="ri-loader-4-line animate-spin"></i>Memproses...';
       try {
         const res = await API('/api/attendance/clockin', { method: 'POST' });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        loadTodayAttendance();
-        loadHistory();
-      } catch (err) {
-        alert(err.message);
-        btn.disabled = false;
-      }
+        showToast(`Clock In berhasil jam ${data.jamMasuk}${data.telatMenit > 0 ? ` (Telat ${data.telatMenit} menit)` : ''}`, data.telatMenit > 0 ? 'info' : 'success');
+        loadTodayAttendance(); loadHistory();
+      } catch (err) { showToast(err.message, 'error'); btn.disabled = false; }
       btn.innerHTML = '<i class="ri-login-box-line text-lg"></i>Clock In';
     }
 
-    // ===== CLOCK OUT WITH CONFIRMATION =====
+    // ===== CLOCK OUT =====
     function confirmClockOut() {
-      showConfirmDialog(
-        'Konfirmasi Clock Out',
-        'Apakah Anda yakin ingin melakukan Clock Out sekarang? Pastikan pekerjaan Anda sudah selesai.',
-        'ri-logout-box-r-line',
-        'rgba(239,68,68,0.15)',
-        'text-red-400',
-        'from-red-600 to-red-500',
-        () => clockOut()
-      );
+      document.getElementById('confirmTitle').textContent = 'Konfirmasi Clock Out';
+      document.getElementById('confirmMessage').textContent = 'Apakah Anda yakin ingin Clock Out sekarang?';
+      document.getElementById('confirmIcon').className = 'ri-logout-box-r-line text-3xl text-red-400';
+      document.getElementById('confirmAction').onclick = () => { closeConfirmDialog(); clockOut(); };
+      document.getElementById('confirmDialog').classList.remove('hidden');
     }
 
     async function clockOut() {
       const btn = document.getElementById('btnClockOut');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="ri-loader-4-line animate-spin"></i>Memproses...';
+      btn.disabled = true; btn.innerHTML = '<i class="ri-loader-4-line animate-spin"></i>Memproses...';
       try {
         const res = await API('/api/attendance/clockout', { method: 'POST' });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        loadTodayAttendance();
-        loadHistory();
-      } catch (err) {
-        alert(err.message);
-        btn.disabled = false;
-      }
+        showToast(`Clock Out berhasil${data.lemburMenit > 0 ? ` (Lembur ${data.lemburMenit} menit)` : ''}`, data.lemburMenit > 0 ? 'info' : 'success');
+        loadTodayAttendance(); loadHistory();
+      } catch (err) { showToast(err.message, 'error'); btn.disabled = false; }
       btn.innerHTML = '<i class="ri-logout-box-r-line text-lg"></i>Clock Out';
-    }
-
-    // ===== CONFIRMATION DIALOG =====
-    function showConfirmDialog(title, message, icon, iconBg, iconColor, btnGradient, onConfirm) {
-      document.getElementById('confirmTitle').textContent = title;
-      document.getElementById('confirmMessage').textContent = message;
-      document.getElementById('confirmIcon').className = `${icon} text-3xl ${iconColor}`;
-      document.getElementById('confirmIconWrap').style.background = iconBg;
-      const actionBtn = document.getElementById('confirmAction');
-      actionBtn.className = `btn-glow py-2.5 rounded-xl bg-gradient-to-r ${btnGradient} text-white text-sm font-medium`;
-      actionBtn.onclick = () => { closeConfirmDialog(); onConfirm(); };
-      document.getElementById('confirmDialog').classList.remove('hidden');
     }
 
     function closeConfirmDialog() { document.getElementById('confirmDialog').classList.add('hidden'); }
 
     // ===== SHIFT REQUEST =====
     async function loadShifts() {
-      try {
-        const res = await API('/api/shifts');
-        allShifts = await res.json();
-      } catch (err) { console.error(err); }
+      try { const res = await API('/api/shifts'); allShifts = await res.json(); } catch (err) { console.error(err); }
     }
 
     async function loadShiftRequests() {
       try {
-        const res = await API('/api/shift-requests');
+        const res = await API('/api/requests?tipe=ganti_shift');
         const requests = await res.json();
         const empData = JSON.parse(localStorage.getItem('employee') || '{}');
         const myRequests = requests.filter(r => r.employeeId === empData.id);
-        const pending = myRequests.find(r => r.status === 'pending');
-        if (pending) {
-          document.getElementById('pendingShiftRequest').classList.remove('hidden');
-        } else {
-          document.getElementById('pendingShiftRequest').classList.add('hidden');
-        }
-        // Render in profile section
+        if (myRequests.find(r => r.status === 'pending')) document.getElementById('pendingShiftRequest').classList.remove('hidden');
+        else document.getElementById('pendingShiftRequest').classList.add('hidden');
         renderMyShiftRequests(myRequests);
       } catch (err) { console.error(err); }
     }
 
     function renderMyShiftRequests(requests) {
       const container = document.getElementById('myShiftRequestsList');
-      if (!requests.length) {
-        container.innerHTML = '<div class="text-center py-4 text-blue-300/30 text-sm">Belum ada riwayat request shift</div>';
-        return;
-      }
-      container.innerHTML = requests.map(r => {
-        const statusColors = { pending: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20', approved: 'text-green-400 bg-green-500/10 border-green-500/20', rejected: 'text-red-400 bg-red-500/10 border-red-500/20' };
-        const sc = statusColors[r.status] || 'text-gray-400 bg-gray-500/10 border-gray-500/20';
-        return `<div class="glass-light rounded-xl p-4">
-          <div class="flex items-center justify-between mb-2">
-            <p class="text-xs text-blue-300/40">${new Date(r.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-            <span class="text-[10px] px-2 py-0.5 rounded-full border ${sc} font-medium uppercase">${r.status}</span>
-          </div>
-          <p class="text-sm text-blue-100"><i class="ri-exchange-line mr-1 text-blue-400"></i>${r.currentShift?.nama || '-'} → ${r.requestedShift?.nama || '-'}</p>
-          <p class="text-xs text-blue-300/40 mt-1">${r.alasan || 'Tidak ada alasan'}</p>
-        </div>`;
-      }).join('');
+      if (!requests.length) { container.innerHTML = '<div class="text-center py-4 text-blue-300/30 text-sm">Belum ada request shift</div>'; return; }
+      const sc = { pending: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20', approved: 'text-green-400 bg-green-500/10 border-green-500/20', rejected: 'text-red-400 bg-red-500/10 border-red-500/20' };
+      container.innerHTML = requests.map(r => `<div class="glass-light rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <p class="text-xs text-blue-300/40">${new Date(r.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+          <span class="text-[10px] px-2 py-0.5 rounded-full border ${sc[r.status] || ''} font-medium uppercase">${r.status}</span>
+        </div>
+        <p class="text-sm text-blue-100"><i class="ri-exchange-line mr-1 text-blue-400"></i>${r.currentShift?.nama || '-'} → ${r.requestedShift?.nama || '-'}</p>
+        <p class="text-xs text-blue-300/40 mt-1">${r.alasan || '-'}</p>
+      </div>`).join('');
     }
 
     function openShiftRequestModal() {
       const container = document.getElementById('requestShiftOptions');
       const iconMap = { 'SHF001': 'ri-sun-line', 'SHF002': 'ri-sun-foggy-line', 'SHF003': 'ri-moon-line' };
-      container.innerHTML = allShifts.map(s => `
-        <div class="shift-card rounded-xl p-2.5 border border-blue-500/20 bg-dark-900/60 text-center" 
-             onclick="document.querySelectorAll('#requestShiftOptions .shift-card').forEach(c=>c.classList.remove('selected'));this.classList.add('selected');document.getElementById('requestShiftId').value='${s.id}'" data-shift="${s.id}">
-          <i class="${iconMap[s.id] || 'ri-time-line'} text-xl mb-0.5 block" style="color:${s.warna}"></i>
-          <div class="text-[10px] font-semibold text-blue-100">${s.nama.replace('Shift ','')}</div>
-          <div class="text-[9px] text-blue-300/40">${s.jamMulai}-${s.jamSelesai}</div>
-        </div>
-      `).join('');
+      container.innerHTML = allShifts.map(s => `<div class="shift-card rounded-xl p-2.5 border border-blue-500/20 bg-dark-900/60 text-center" onclick="document.querySelectorAll('#requestShiftOptions .shift-card').forEach(c=>c.classList.remove('selected'));this.classList.add('selected');document.getElementById('requestShiftId').value='${s.id}'">
+        <i class="${iconMap[s.id] || 'ri-time-line'} text-xl mb-0.5 block" style="color:${s.warna}"></i>
+        <div class="text-[10px] font-semibold text-blue-100">${s.nama.replace('Shift ','')}</div>
+        <div class="text-[9px] text-blue-300/40">${s.jamMulai}-${s.jamSelesai}</div>
+      </div>`).join('');
       document.getElementById('requestShiftId').value = '';
       document.getElementById('requestAlasan').value = '';
       document.getElementById('requestError').classList.add('hidden');
       document.getElementById('shiftRequestModal').classList.remove('hidden');
     }
 
-    function closeShiftRequestModal() { document.getElementById('shiftRequestModal').classList.add('hidden'); }
-
     async function submitShiftRequest() {
       const shiftId = document.getElementById('requestShiftId').value;
       const alasan = document.getElementById('requestAlasan').value;
-      const errDiv = document.getElementById('requestError');
-      errDiv.classList.add('hidden');
+      const errDiv = document.getElementById('requestError'); errDiv.classList.add('hidden');
       if (!shiftId) { errDiv.textContent = 'Pilih shift terlebih dahulu'; errDiv.classList.remove('hidden'); return; }
-      if (myProfile && myProfile.employee && myProfile.employee.shiftId === shiftId) {
-        errDiv.textContent = 'Anda sudah menggunakan shift ini'; errDiv.classList.remove('hidden'); return;
-      }
+      if (myProfile?.employee?.shiftId === shiftId) { errDiv.textContent = 'Anda sudah menggunakan shift ini'; errDiv.classList.remove('hidden'); return; }
       try {
-        const res = await API('/api/shift-requests', {
-          method: 'POST',
-          body: JSON.stringify({ requestedShiftId: shiftId, alasan })
-        });
+        const res = await API('/api/requests', { method: 'POST', body: JSON.stringify({ tipe: 'ganti_shift', requestedShiftId: shiftId, alasan }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        closeShiftRequestModal();
+        closeModal('shiftRequestModal');
         document.getElementById('pendingShiftRequest').classList.remove('hidden');
-        loadShiftRequests();
-        showToast('Request pergantian shift berhasil dikirim!', 'success');
+        loadShiftRequests(); showToast('Request shift berhasil dikirim');
       } catch (err) { errDiv.textContent = err.message; errDiv.classList.remove('hidden'); }
+    }
+
+    // ===== LEAVE REQUESTS =====
+    function openLeaveRequestModal() {
+      document.getElementById('leaveRequestForm').reset();
+      document.getElementById('leaveError').classList.add('hidden');
+      document.getElementById('leaveMulai').value = new Date().toISOString().split('T')[0];
+      document.getElementById('leaveSelesai').value = new Date().toISOString().split('T')[0];
+      document.getElementById('leaveRequestModal').classList.remove('hidden');
+    }
+
+    document.getElementById('leaveRequestForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errDiv = document.getElementById('leaveError'); errDiv.classList.add('hidden');
+      try {
+        const res = await API('/api/requests', { method: 'POST', body: JSON.stringify({
+          tipe: document.getElementById('leaveJenis').value,
+          tanggalMulai: document.getElementById('leaveMulai').value,
+          tanggalSelesai: document.getElementById('leaveSelesai').value,
+          alasan: document.getElementById('leaveAlasan').value
+        })});
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        closeModal('leaveRequestModal');
+        loadMyLeaveRequests(); showToast('Pengajuan berhasil dikirim');
+      } catch (err) { errDiv.textContent = err.message; errDiv.classList.remove('hidden'); }
+    });
+
+    async function loadMyLeaveRequests() {
+      try {
+        const res = await API('/api/requests');
+        const requests = await res.json();
+        const empData = JSON.parse(localStorage.getItem('employee') || '{}');
+        const myRequests = requests.filter(r => r.employeeId === empData.id && (r.tipe === 'izin' || r.tipe === 'sakit'));
+        renderMyLeaveRequests(myRequests);
+      } catch (err) { console.error(err); }
+    }
+
+    function renderMyLeaveRequests(requests) {
+      const container = document.getElementById('myLeaveList');
+      if (!requests.length) { container.innerHTML = '<div class="text-center py-8 text-blue-300/30 text-sm">Belum ada pengajuan</div>'; return; }
+      const sc = { pending: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/20', approved: 'text-green-400 bg-green-500/10 border-green-500/20', rejected: 'text-red-400 bg-red-500/10 border-red-500/20' };
+      const jenisIcon = { izin: 'ri-door-open-line text-yellow-400', sakit: 'ri-heart-pulse-line text-orange-400' };
+      container.innerHTML = requests.map(r => `<div class="glass-light rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2"><i class="${jenisIcon[r.tipe] || 'ri-file-line text-blue-400'} text-lg"></i><span class="text-sm font-semibold text-blue-100 capitalize">${r.tipe}</span></div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full border ${sc[r.status]} font-medium uppercase">${r.status}</span>
+        </div>
+        <p class="text-xs text-blue-300/50">${r.tanggalMulai} s/d ${r.tanggalSelesai} (${r.jumlahHari} hari)</p>
+        <p class="text-xs text-blue-300/40 mt-1">${r.alasan || '-'}</p>
+        <p class="text-[10px] text-blue-300/30 mt-1">${new Date(r.createdAt).toLocaleString('id-ID')}</p>
+      </div>`).join('');
+    }
+
+    // ===== ANNOUNCEMENTS =====
+    async function loadAnnouncements() {
+      try {
+        const res = await API('/api/announcements');
+        const data = await res.json();
+        if (data.length > 0) document.getElementById('annBadge').classList.remove('hidden');
+        const container = document.getElementById('announcementList');
+        if (!data.length) { container.innerHTML = '<div class="text-center py-8 text-blue-300/30 text-sm">Belum ada pengumuman</div>'; return; }
+        const priColor = { normal: 'border-l-blue-500', penting: 'border-l-yellow-500', urgent: 'border-l-red-500' };
+        const priIcon = { normal: 'ri-information-line text-blue-400', penting: 'ri-alert-line text-yellow-400', urgent: 'ri-alarm-warning-line text-red-400' };
+        container.innerHTML = data.map(a => `<div class="glass-light rounded-xl p-4 border-l-4 ${priColor[a.prioritas] || 'border-l-blue-500'}">
+          <div class="flex items-center gap-2 mb-2"><i class="${priIcon[a.prioritas] || priIcon.normal}"></i><h4 class="text-sm font-semibold text-blue-100">${a.judul}</h4>
+          ${a.prioritas === 'urgent' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/30 uppercase font-bold">Urgent</span>' : a.prioritas === 'penting' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 uppercase font-bold">Penting</span>' : ''}</div>
+          <p class="text-sm text-blue-300/60 whitespace-pre-wrap">${a.isi}</p>
+          <p class="text-[10px] text-blue-300/30 mt-3"><i class="ri-user-line mr-1"></i>${a.author} • ${new Date(a.createdAt).toLocaleString('id-ID')}</p>
+        </div>`).join('');
+      } catch (err) { console.error(err); }
     }
 
     // ===== EDIT PROFILE =====
     function openEditProfileModal() {
-      if (myProfile) {
-        document.getElementById('editProfileNama').value = myProfile.nama || '';
-        document.getElementById('editProfileTelpon').value = myProfile.employee?.noTelpon || '';
-      }
-      document.getElementById('editProfileError').classList.add('hidden');
-      document.getElementById('editProfileSuccess').classList.add('hidden');
+      if (myProfile) { document.getElementById('editProfileNama').value = myProfile.nama || ''; document.getElementById('editProfileTelpon').value = myProfile.employee?.noTelpon || ''; }
       document.getElementById('editProfileModal').classList.remove('hidden');
     }
-    function closeEditProfileModal() { document.getElementById('editProfileModal').classList.add('hidden'); }
 
     document.getElementById('editProfileForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errDiv = document.getElementById('editProfileError');
-      const successDiv = document.getElementById('editProfileSuccess');
-      errDiv.classList.add('hidden');
-      successDiv.classList.add('hidden');
       try {
-        const res = await API('/api/me/profile', {
-          method: 'PUT',
-          body: JSON.stringify({
-            nama: document.getElementById('editProfileNama').value,
-            noTelpon: document.getElementById('editProfileTelpon').value
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        successDiv.textContent = 'Profil berhasil diperbarui!';
-        successDiv.classList.remove('hidden');
-        // Update local storage and display
+        const res = await API('/api/me/profile', { method: 'PUT', body: JSON.stringify({ nama: document.getElementById('editProfileNama').value, noTelpon: document.getElementById('editProfileTelpon').value }) });
+        if (!res.ok) throw new Error((await res.json()).error);
         const userLocal = JSON.parse(localStorage.getItem('user') || '{}');
         userLocal.nama = document.getElementById('editProfileNama').value;
         localStorage.setItem('user', JSON.stringify(userLocal));
-        loadProfile();
-        setTimeout(() => closeEditProfileModal(), 1500);
-      } catch (err) { errDiv.textContent = err.message; errDiv.classList.remove('hidden'); }
+        closeModal('editProfileModal'); loadProfile(); showToast('Profil berhasil diperbarui');
+      } catch (err) { showToast(err.message, 'error'); }
     });
 
     // ===== CHANGE PASSWORD =====
-    function openChangePasswordModal() {
-      document.getElementById('changePasswordForm').reset();
-      document.getElementById('pwdError').classList.add('hidden');
-      document.getElementById('pwdSuccess').classList.add('hidden');
-      document.getElementById('changePasswordModal').classList.remove('hidden');
-    }
-    function closeChangePasswordModal() { document.getElementById('changePasswordModal').classList.add('hidden'); }
+    function openChangePasswordModal() { document.getElementById('changePasswordForm').reset(); document.getElementById('pwdError').classList.add('hidden'); document.getElementById('changePasswordModal').classList.remove('hidden'); }
 
     document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errDiv = document.getElementById('pwdError');
-      const successDiv = document.getElementById('pwdSuccess');
-      errDiv.classList.add('hidden');
-      successDiv.classList.add('hidden');
-
-      const newPwd = document.getElementById('pwdNew').value;
-      const confirmPwd = document.getElementById('pwdConfirm').value;
-
-      if (newPwd !== confirmPwd) { errDiv.textContent = 'Password baru dan konfirmasi tidak cocok'; errDiv.classList.remove('hidden'); return; }
-
+      const errDiv = document.getElementById('pwdError'); errDiv.classList.add('hidden');
+      if (document.getElementById('pwdNew').value !== document.getElementById('pwdConfirm').value) { errDiv.textContent = 'Password baru dan konfirmasi tidak cocok'; errDiv.classList.remove('hidden'); return; }
       try {
-        const res = await API('/api/me/password', {
-          method: 'PUT',
-          body: JSON.stringify({
-            currentPassword: document.getElementById('pwdCurrent').value,
-            newPassword: newPwd
-          })
-        });
+        const res = await API('/api/me/password', { method: 'PUT', body: JSON.stringify({ currentPassword: document.getElementById('pwdCurrent').value, newPassword: document.getElementById('pwdNew').value }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        successDiv.textContent = 'Password berhasil diubah!';
-        successDiv.classList.remove('hidden');
-        document.getElementById('changePasswordForm').reset();
-        setTimeout(() => closeChangePasswordModal(), 1500);
+        closeModal('changePasswordModal'); showToast('Password berhasil diubah');
       } catch (err) { errDiv.textContent = err.message; errDiv.classList.remove('hidden'); }
     });
-
-    // ===== TOAST =====
-    function showToast(message, type = 'success') {
-      const toast = document.createElement('div');
-      toast.className = `fixed bottom-6 right-6 z-[70] px-5 py-3 rounded-xl text-sm font-medium shadow-lg transition-all ${type === 'success' ? 'bg-green-500/90 text-white' : 'bg-red-500/90 text-white'}`;
-      toast.innerHTML = `<i class="${type === 'success' ? 'ri-check-line' : 'ri-error-warning-line'} mr-2"></i>${message}`;
-      document.body.appendChild(toast);
-      setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
-    }
 
     // ===== LOGOUT =====
     function logout() { localStorage.clear(); window.location.href = '/'; }
 
     // ===== INIT =====
-    loadProfile();
-    loadTodayAttendance();
-    loadHistory();
-    loadShifts();
-    loadShiftRequests();
+    loadProfile(); loadTodayAttendance(); loadHistory(); loadShifts(); loadShiftRequests();
   </script>
 </body>
 </html>

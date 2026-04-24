@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Database Schema — Sistem Absensi Karyawan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-primary: #0a0e1a; --bg-card: rgba(17, 24, 39, 0.7);
+      --border: rgba(99, 102, 241, 0.15); --border-hover: rgba(99, 102, 241, 0.4);
+      --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #64748b;
+      --accent-indigo: #818cf8; --accent-violet: #a78bfa; --accent-cyan: #22d3ee;
+      --accent-emerald: #34d399; --accent-amber: #fbbf24; --accent-rose: #fb7185;
+      --accent-orange: #fb923c; --shadow-glow: 0 0 60px rgba(99,102,241,0.1);
+      --radius: 16px; --radius-sm: 10px; --radius-xs: 6px;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg-primary); color: var(--text-primary); line-height: 1.7; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(ellipse at 20% 50%, rgba(99,102,241,0.08) 0%, transparent 50%), radial-gradient(ellipse at 80% 20%, rgba(139,92,246,0.06) 0%, transparent 50%), radial-gradient(ellipse at 50% 80%, rgba(34,211,238,0.04) 0%, transparent 50%); z-index: 0; pointer-events: none; animation: bgFloat 20s ease-in-out infinite; }
+    @keyframes bgFloat { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(-2%, 1%); } 66% { transform: translate(1%, -1%); } }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+    .hero { text-align: center; padding: 80px 0 60px; }
+    .hero-badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25); border-radius: 50px; padding: 8px 20px; font-size: 0.8rem; font-weight: 600; color: var(--accent-indigo); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 24px; animation: fadeInDown 0.6s ease; }
+    .hero-badge .dot { width: 8px; height: 8px; background: var(--accent-emerald); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+    .hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 900; background: linear-gradient(135deg, #f1f5f9 0%, #818cf8 50%, #22d3ee 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1.2; margin-bottom: 16px; animation: fadeInDown 0.6s ease 0.1s both; }
+    .hero p { font-size: 1.1rem; color: var(--text-secondary); max-width: 620px; margin: 0 auto 40px; animation: fadeInDown 0.6s ease 0.2s both; }
+    @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 60px; animation: fadeInUp 0.6s ease 0.3s both; }
+    .stat-card { background: var(--bg-card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 24px; text-align: center; transition: all 0.3s ease; }
+    .stat-card:hover { border-color: var(--border-hover); transform: translateY(-4px); box-shadow: var(--shadow-glow); }
+    .stat-number { font-size: 2.5rem; font-weight: 900; background: linear-gradient(135deg, #22d3ee, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .stat-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-top: 4px; }
+    .toc { background: var(--bg-card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; margin-bottom: 60px; }
+    .toc h2 { font-size: 1.1rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; }
+    .toc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; list-style: none; }
+    .toc-list a { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text-primary); padding: 12px 16px; border-radius: var(--radius-sm); border: 1px solid transparent; transition: all 0.2s ease; font-weight: 500; font-size: 0.9rem; }
+    .toc-list a:hover { background: rgba(99,102,241,0.08); border-color: var(--border-hover); }
+    .toc-icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+    .section { margin-bottom: 80px; }
+    .section-header { display: flex; align-items: center; gap: 16px; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .section-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0; }
+    .section-header h2 { font-size: 1.6rem; font-weight: 800; }
+    .section-header .subtitle { font-size: 0.85rem; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+    .info-box { border-radius: var(--radius-sm); padding: 20px 24px; margin-bottom: 24px; font-size: 0.9rem; line-height: 1.7; border-left: 4px solid; }
+    .info-box.concept { background: rgba(99,102,241,0.06); border-color: var(--accent-indigo); color: var(--text-secondary); }
+    .info-box.tip { background: rgba(34,211,238,0.06); border-color: var(--accent-cyan); color: var(--text-secondary); }
+    .info-box.warning { background: rgba(251,191,36,0.06); border-color: var(--accent-amber); color: var(--text-secondary); }
+    .info-box.success { background: rgba(52,211,153,0.06); border-color: var(--accent-emerald); color: var(--text-secondary); }
+    .info-box strong { color: var(--text-primary); }
+    .info-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; display: block; }
+    .info-box.concept .info-label { color: var(--accent-indigo); }
+    .info-box.tip .info-label { color: var(--accent-cyan); }
+    .info-box.warning .info-label { color: var(--accent-amber); }
+    .info-box.success .info-label { color: var(--accent-emerald); }
+    .code-block { background: #0d1117; border: 1px solid rgba(99,102,241,0.12); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 24px; }
+    .code-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; background: rgba(99,102,241,0.06); border-bottom: 1px solid rgba(99,102,241,0.1); }
+    .code-header span { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .code-dots { display: flex; gap: 6px; }
+    .code-dots span { width: 10px; height: 10px; border-radius: 50%; }
+    .code-dots span:nth-child(1) { background: #ff5f57; }
+    .code-dots span:nth-child(2) { background: #febc2e; }
+    .code-dots span:nth-child(3) { background: #28c840; }
+    pre { padding: 20px 24px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; line-height: 1.8; color: #c9d1d9; }
+    pre .key { color: #79c0ff; } pre .str { color: #a5d6ff; } pre .num { color: #ffa657; } pre .null { color: #8b949e; } pre .comment { color: #6e7681; font-style: italic; }
+    .table-wrapper { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 24px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    thead { background: rgba(99,102,241,0.08); }
+    th { padding: 14px 20px; text-align: left; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-indigo); border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 12px 20px; border-bottom: 1px solid rgba(99,102,241,0.06); color: var(--text-secondary); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(99,102,241,0.03); }
+    td code { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; background: rgba(99,102,241,0.1); padding: 2px 8px; border-radius: 4px; color: var(--accent-indigo); }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 50px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .badge-pk { background: rgba(251,191,36,0.15); color: var(--accent-amber); }
+    .badge-fk { background: rgba(139,92,246,0.15); color: var(--accent-violet); }
+    .badge-uk { background: rgba(34,211,238,0.15); color: var(--accent-cyan); }
+    .erd-container { background: var(--bg-card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius); padding: 40px; margin-bottom: 24px; }
+    .erd-visual { display: flex; flex-direction: column; gap: 20px; align-items: center; }
+    .erd-row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+    .erd-box { border: 2px solid; border-radius: var(--radius-sm); padding: 14px 24px; text-align: center; min-width: 150px; transition: all 0.3s ease; cursor: default; }
+    .erd-box:hover { transform: scale(1.05); }
+    .erd-box .erd-name { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; }
+    .erd-box .erd-desc { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+    .erd-box.t1 { background: rgba(99,102,241,0.1); border-color: var(--accent-indigo); } .erd-box.t1 .erd-name { color: var(--accent-indigo); }
+    .erd-box.t2 { background: rgba(34,211,238,0.06); border-color: rgba(34,211,238,0.3); } .erd-box.t2 .erd-name { color: var(--accent-cyan); }
+    .erd-box.t3 { background: rgba(251,191,36,0.06); border-color: rgba(251,191,36,0.3); } .erd-box.t3 .erd-name { color: var(--accent-amber); }
+    .erd-box.t4 { background: rgba(52,211,153,0.06); border-color: rgba(52,211,153,0.3); } .erd-box.t4 .erd-name { color: var(--accent-emerald); }
+    .erd-box.t5 { background: rgba(251,113,133,0.06); border-color: rgba(251,113,133,0.3); } .erd-box.t5 .erd-name { color: var(--accent-rose); }
+    .erd-box.t6 { background: rgba(249,115,22,0.06); border-color: rgba(249,115,22,0.3); } .erd-box.t6 .erd-name { color: var(--accent-orange); }
+    .erd-box.t7 { background: rgba(139,92,246,0.06); border-color: rgba(139,92,246,0.3); } .erd-box.t7 .erd-name { color: var(--accent-violet); }
+    .erd-arrow { text-align: center; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; padding: 8px 0; }
+    .erd-arrow span { display: block; font-size: 1.2rem; color: var(--border-hover); }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+    .compare-card { border-radius: var(--radius-sm); padding: 28px; border: 1px solid; }
+    .compare-card.old { background: rgba(251,113,133,0.04); border-color: rgba(251,113,133,0.2); }
+    .compare-card.new { background: rgba(52,211,153,0.04); border-color: rgba(52,211,153,0.2); }
+    .compare-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .compare-card.old h3 { color: var(--accent-rose); } .compare-card.new h3 { color: var(--accent-emerald); }
+    .compare-list { list-style: none; font-size: 0.85rem; color: var(--text-secondary); }
+    .compare-list li { padding: 6px 0; display: flex; align-items: center; gap: 8px; }
+    .compare-list li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .compare-card.old .compare-list li::before { background: var(--accent-rose); }
+    .compare-card.new .compare-list li::before { background: var(--accent-emerald); }
+    .action-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-bottom: 24px; }
+    .action-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(99,102,241,0.04); border: 1px solid rgba(99,102,241,0.08); border-radius: var(--radius-xs); font-size: 0.8rem; transition: all 0.2s ease; }
+    .action-item:hover { border-color: var(--border-hover); background: rgba(99,102,241,0.08); }
+    .action-item code { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--accent-cyan); font-weight: 600; }
+    .action-item span { color: var(--text-muted); font-size: 0.75rem; }
+    .tabs { display: flex; gap: 4px; background: rgba(99,102,241,0.06); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 20px; overflow-x: auto; }
+    .tab { padding: 10px 20px; border-radius: var(--radius-xs); font-size: 0.8rem; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.2s ease; border: none; background: transparent; white-space: nowrap; }
+    .tab:hover { color: var(--text-primary); }
+    .tab.active { background: rgba(99,102,241,0.15); color: var(--accent-indigo); }
+    .tab-content { display: none; } .tab-content.active { display: block; }
+    .new-tag { display: inline-block; background: rgba(52,211,153,0.15); color: var(--accent-emerald); font-size: 0.65rem; font-weight: 800; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 1px; margin-left: 8px; vertical-align: middle; }
+    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .role-card { border-radius: var(--radius-sm); padding: 24px; border: 1px solid var(--border); background: var(--bg-card); }
+    .role-card h4 { font-size: 1rem; margin-bottom: 12px; }
+    .role-card ul { list-style: none; font-size: 0.85rem; color: var(--text-secondary); }
+    .role-card ul li { padding: 4px 0; }
+    .footer { text-align: center; padding: 40px 0 60px; border-top: 1px solid var(--border); margin-top: 40px; }
+    .footer p { color: var(--text-muted); font-size: 0.8rem; }
+    .footer a { color: var(--accent-indigo); text-decoration: none; }
+    @media (max-width: 768px) { .hero { padding: 50px 0 40px; } .compare-grid, .role-grid { grid-template-columns: 1fr; } .stats-row { grid-template-columns: repeat(2, 1fr); } .action-grid { grid-template-columns: 1fr; } .section-header { flex-direction: column; text-align: center; } pre { font-size: 0.72rem; } .erd-container { padding: 24px 16px; } .erd-row { flex-direction: column; align-items: center; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-badge"><span class="dot"></span>Database Schema Documentation</div>
+      <h1>Sistem Absensi Karyawan</h1>
+      <p>Dokumentasi Physical Data Model (PDM) — 7 tabel database. Request tables digabung, izin &amp; cuti disederhanakan jadi satu.</p>
+    </section>
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-number">7</div><div class="stat-label">Total Tabel</div></div>
+      <div class="stat-card"><div class="stat-number">6</div><div class="stat-label">Relasi FK</div></div>
+      <div class="stat-card"><div class="stat-number">3</div><div class="stat-label">Tipe Request</div></div>
+      <div class="stat-card"><div class="stat-number">500</div><div class="stat-label">Max Audit Logs</div></div>
+    </div>
+
+    <!-- TOC -->
+    <nav class="toc">
+      <h2>📋 Daftar Isi</h2>
+      <ul class="toc-list">
+        <li><a href="#catatan"><span class="toc-icon" style="background:rgba(251,191,36,0.12);color:var(--accent-amber);">📌</span>Catatan Penting</a></li>
+        <li><a href="#perbandingan"><span class="toc-icon" style="background:rgba(251,113,133,0.12);color:var(--accent-rose);">⚡</span>Perbandingan Schema</a></li>
+        <li><a href="#erd"><span class="toc-icon" style="background:rgba(99,102,241,0.12);color:var(--accent-indigo);">🔗</span>ERD — Diagram Relasi</a></li>
+        <li><a href="#users"><span class="toc-icon" style="background:rgba(99,102,241,0.12);color:var(--accent-indigo);">👤</span>Tabel: users</a></li>
+        <li><a href="#employees"><span class="toc-icon" style="background:rgba(34,211,238,0.12);color:var(--accent-cyan);">👷</span>Tabel: employees</a></li>
+        <li><a href="#shifts"><span class="toc-icon" style="background:rgba(251,191,36,0.12);color:var(--accent-amber);">⏰</span>Tabel: shifts</a></li>
+        <li><a href="#attendance"><span class="toc-icon" style="background:rgba(52,211,153,0.12);color:var(--accent-emerald);">📅</span>Tabel: attendance</a></li>
+        <li><a href="#requests"><span class="toc-icon" style="background:rgba(249,115,22,0.12);color:var(--accent-orange);">📝</span>Tabel: requests <span class="new-tag">baru</span></a></li>
+        <li><a href="#announcements"><span class="toc-icon" style="background:rgba(139,92,246,0.12);color:var(--accent-violet);">📢</span>Tabel: announcements</a></li>
+        <li><a href="#auditlogs"><span class="toc-icon" style="background:rgba(251,113,133,0.12);color:var(--accent-rose);">🔒</span>Tabel: auditLogs</a></li>
+      </ul>
+    </nav>
+
+    <!-- CATATAN PENTING -->
+    <section id="catatan" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(251,191,36,0.12);color:var(--accent-amber);">📌</div>
+        <div><h2>Catatan Penting</h2><div class="subtitle">Keputusan desain yang harus dipahami</div></div>
+      </div>
+
+      <div class="info-box warning">
+        <span class="info-label">⚠️ Izin = Cuti</span>
+        <strong>Izin</strong> dan <strong>Cuti</strong> dianggap sama. Tidak ada lagi tipe <code>cuti</code> — semua menggunakan <code>izin</code>. Ini berlaku di tabel <code>requests</code> (tipe) dan <code>attendance</code> (status).
+      </div>
+
+      <div class="info-box concept">
+        <span class="info-label">📐 Peran Admin vs Karyawan</span>
+        <strong>Admin</strong> hanya punya record di tabel <code>users</code> saja. Admin <strong>TIDAK</strong> punya data di <code>employees</code>, tidak punya shift, dan tidak bisa clock in/out. Admin bertugas mengelola sistem.
+      </div>
+
+      <div class="role-grid">
+        <div class="role-card">
+          <h4 style="color:var(--accent-amber);">👨‍💼 Admin</h4>
+          <ul>
+            <li>✅ Punya <code>users</code> (role: admin)</li>
+            <li>❌ Tidak punya <code>employees</code></li>
+            <li>❌ Tidak punya shift</li>
+            <li>❌ Tidak bisa clock in/out</li>
+            <li>✅ Bisa akses audit logs</li>
+            <li>✅ Bisa approve/reject requests</li>
+          </ul>
+        </div>
+        <div class="role-card">
+          <h4 style="color:var(--accent-cyan);">👷 Karyawan</h4>
+          <ul>
+            <li>✅ Punya <code>users</code> (role: karyawan)</li>
+            <li>✅ Punya <code>employees</code></li>
+            <li>✅ Punya shift</li>
+            <li>✅ Bisa clock in/out</li>
+            <li>❌ Tidak bisa akses audit logs</li>
+            <li>✅ Bisa ajukan requests</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- PERBANDINGAN -->
+    <section id="perbandingan" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(251,113,133,0.12);color:var(--accent-rose);">⚡</div>
+        <div><h2>Perbandingan Schema</h2><div class="subtitle">8 tabel → 7 tabel</div></div>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-card old">
+          <h3>❌ Schema Lama — 8 Tabel</h3>
+          <ul class="compare-list">
+            <li><strong>users</strong> — akun login</li>
+            <li><strong>employees</strong> — data karyawan</li>
+            <li><strong>shifts</strong> — jadwal shift</li>
+            <li><strong>attendance</strong> — absensi (status: hadir/izin/sakit/<s>cuti</s>)</li>
+            <li><strong>shiftRequests</strong> — request ganti shift</li>
+            <li><strong>leaveRequests</strong> — request izin/cuti</li>
+            <li><strong>announcements</strong> — pengumuman</li>
+            <li><strong>auditLogs</strong> — log aktivitas</li>
+          </ul>
+        </div>
+        <div class="compare-card new">
+          <h3>✅ Schema Baru — 7 Tabel</h3>
+          <ul class="compare-list">
+            <li><strong>users</strong> — akun login</li>
+            <li><strong>employees</strong> — data karyawan</li>
+            <li><strong>shifts</strong> — jadwal shift</li>
+            <li><strong>attendance</strong> — absensi (status: hadir/izin/sakit)</li>
+            <li><strong>requests</strong> — gabungan (tipe: izin/sakit/ganti_shift) ⚡</li>
+            <li><strong>announcements</strong> — pengumuman</li>
+            <li><strong>auditLogs</strong> — log aktivitas</li>
+          </ul>
+        </div>
+      </div>
+      <div class="info-box tip">
+        <span class="info-label">💡 Apa yang Berubah?</span>
+        1. <strong>shiftRequests + leaveRequests</strong> digabung → <code>requests</code> (flow identik: ajukan → approve/reject)<br>
+        2. <strong>Izin = Cuti</strong> → tipe <code>cuti</code> dihapus, cukup <code>izin</code><br>
+        3. Status attendance: <code>hadir</code> / <code>izin</code> / <code>sakit</code> (tanpa <code>cuti</code>)
+      </div>
+    </section>
+
+    <!-- ERD -->
+    <section id="erd" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(99,102,241,0.12);color:var(--accent-indigo);">🔗</div>
+        <div><h2>Entity Relationship Diagram</h2><div class="subtitle">Relasi antar 7 tabel</div></div>
+      </div>
+      <div class="erd-container">
+        <div class="erd-visual">
+          <div class="erd-row">
+            <div class="erd-box t1"><div class="erd-name">👤 users</div><div class="erd-desc">PK: id | role: admin/karyawan</div></div>
+            <div class="erd-box t3"><div class="erd-name">⏰ shifts</div><div class="erd-desc">PK: id | Pagi/Siang/Malam</div></div>
+          </div>
+          <div class="erd-arrow"><span>↓</span>1 : N</div>
+          <div class="erd-row">
+            <div class="erd-box t2"><div class="erd-name">👷 employees</div><div class="erd-desc">FK: userId → users | FK: shiftId → shifts</div></div>
+          </div>
+          <div class="erd-arrow"><span>↓</span>1 : N</div>
+          <div class="erd-row">
+            <div class="erd-box t4"><div class="erd-name">📅 attendance</div><div class="erd-desc">FK: employeeId → employees</div></div>
+            <div class="erd-box t6"><div class="erd-name">📝 requests <span class="new-tag" style="font-size:0.55rem;">baru</span></div><div class="erd-desc">FK: employeeId → employees<br>FK: *ShiftId → shifts</div></div>
+          </div>
+          <div style="height:16px"></div>
+          <div class="erd-row">
+            <div class="erd-box t7"><div class="erd-name">📢 announcements</div><div class="erd-desc">Standalone</div></div>
+            <div class="erd-box t5"><div class="erd-name">🔒 auditLogs</div><div class="erd-desc">FK: userId → users</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="info-box concept">
+        <span class="info-label">📐 Relasi</span>
+        <strong>users</strong> 1:1 → <strong>employees</strong> (admin tidak punya employees)<br>
+        <strong>shifts</strong> 1:N → <strong>employees</strong> (1 shift banyak karyawan)<br>
+        <strong>employees</strong> 1:N → <strong>attendance</strong><br>
+        <strong>employees</strong> 1:N → <strong>requests</strong><br>
+        <strong>shifts</strong> 1:N → <strong>requests</strong> (referensi di ganti_shift)<br>
+        <strong>users</strong> 1:N → <strong>auditLogs</strong>
+      </div>
+    </section>
+
+    <!-- USERS -->
+    <section id="users" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(99,102,241,0.12);color:var(--accent-indigo);">👤</div>
+        <div><h2>Tabel: users</h2><div class="subtitle">Akun login admin &amp; karyawan</div></div>
+      </div>
+      <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Tipe</th><th>Constraint</th><th>Keterangan</th></tr></thead><tbody>
+        <tr><td><code>id</code></td><td>varchar</td><td><span class="badge badge-pk">PK</span></td><td>Format <code>USR...</code></td></tr>
+        <tr><td><code>nama</code></td><td>varchar</td><td>NOT NULL</td><td>Nama lengkap</td></tr>
+        <tr><td><code>email</code></td><td>varchar</td><td><span class="badge badge-uk">UNIQUE</span></td><td>Email login</td></tr>
+        <tr><td><code>password</code></td><td>varchar</td><td>NOT NULL</td><td>Hashed bcrypt</td></tr>
+        <tr><td><code>role</code></td><td>enum</td><td>NOT NULL</td><td><code>admin</code> / <code>karyawan</code></td></tr>
+        <tr><td><code>createdAt</code></td><td>datetime</td><td>NOT NULL</td><td>Tanggal dibuat</td></tr>
+      </tbody></table></div>
+      <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Contoh</span></div>
+<pre>{
+  <span class="key">"id"</span>: <span class="str">"USRADMIN001"</span>,
+  <span class="key">"nama"</span>: <span class="str">"Administrator"</span>,
+  <span class="key">"email"</span>: <span class="str">"admin@company.com"</span>,
+  <span class="key">"password"</span>: <span class="str">"$2a$10$..."</span>,        <span class="comment">// bcrypt hash</span>
+  <span class="key">"role"</span>: <span class="str">"admin"</span>,
+  <span class="key">"createdAt"</span>: <span class="str">"2026-04-13T12:05:30.417Z"</span>
+}</pre></div>
+    </section>
+
+    <!-- EMPLOYEES -->
+    <section id="employees" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(34,211,238,0.12);color:var(--accent-cyan);">👷</div>
+        <div><h2>Tabel: employees</h2><div class="subtitle">Profil karyawan — admin tidak punya record di sini</div></div>
+      </div>
+      <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Tipe</th><th>Constraint</th><th>Keterangan</th></tr></thead><tbody>
+        <tr><td><code>id</code></td><td>varchar</td><td><span class="badge badge-pk">PK</span></td><td>Format <code>EMP...</code></td></tr>
+        <tr><td><code>userId</code></td><td>varchar</td><td><span class="badge badge-fk">FK → users</span></td><td>Link ke akun login</td></tr>
+        <tr><td><code>nama</code></td><td>varchar</td><td>NOT NULL</td><td>Nama karyawan</td></tr>
+        <tr><td><code>departemen</code></td><td>varchar</td><td>DEFAULT 'Umum'</td><td>Departemen</td></tr>
+        <tr><td><code>email</code></td><td>varchar</td><td></td><td>Email</td></tr>
+        <tr><td><code>noTelpon</code></td><td>varchar</td><td></td><td>Nomor telepon</td></tr>
+        <tr><td><code>shiftId</code></td><td>varchar</td><td><span class="badge badge-fk">FK → shifts</span></td><td>Shift yang ditugaskan</td></tr>
+        <tr><td><code>tanggalDaftar</code></td><td>datetime</td><td></td><td>Tanggal registrasi</td></tr>
+        <tr><td><code>status</code></td><td>varchar</td><td>DEFAULT 'aktif'</td><td><code>aktif</code> / <code>nonaktif</code></td></tr>
+      </tbody></table></div>
+      <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Contoh</span></div>
+<pre>{
+  <span class="key">"id"</span>: <span class="str">"EMPMNX5C6MQA003"</span>,
+  <span class="key">"userId"</span>: <span class="str">"USRMNX5C6MQCTB7"</span>,     <span class="comment">// → tabel users</span>
+  <span class="key">"nama"</span>: <span class="str">"Guntur Afandi"</span>,
+  <span class="key">"departemen"</span>: <span class="str">"IT"</span>,
+  <span class="key">"email"</span>: <span class="str">"gunturafandy5@gmail.com"</span>,
+  <span class="key">"noTelpon"</span>: <span class="str">"081234567890"</span>,
+  <span class="key">"shiftId"</span>: <span class="str">"SHF001"</span>,              <span class="comment">// → tabel shifts</span>
+  <span class="key">"tanggalDaftar"</span>: <span class="str">"2026-04-13T12:05:54.194Z"</span>,
+  <span class="key">"status"</span>: <span class="str">"aktif"</span>
+}</pre></div>
+    </section>
+
+    <!-- SHIFTS -->
+    <section id="shifts" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(251,191,36,0.12);color:var(--accent-amber);">⏰</div>
+        <div><h2>Tabel: shifts</h2><div class="subtitle">Jadwal shift kerja</div></div>
+      </div>
+      <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Tipe</th><th>Constraint</th><th>Keterangan</th></tr></thead><tbody>
+        <tr><td><code>id</code></td><td>varchar</td><td><span class="badge badge-pk">PK</span></td><td>Format <code>SHF...</code></td></tr>
+        <tr><td><code>nama</code></td><td>varchar</td><td>NOT NULL</td><td>Nama shift</td></tr>
+        <tr><td><code>jamMulai</code></td><td>varchar</td><td>NOT NULL</td><td>Jam mulai (HH:mm)</td></tr>
+        <tr><td><code>jamSelesai</code></td><td>varchar</td><td>NOT NULL</td><td>Jam selesai (HH:mm)</td></tr>
+        <tr><td><code>warna</code></td><td>varchar</td><td></td><td>Warna hex untuk UI</td></tr>
+      </tbody></table></div>
+      <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Default Shifts</span></div>
+<pre>[
+  { <span class="key">"id"</span>: <span class="str">"SHF001"</span>, <span class="key">"nama"</span>: <span class="str">"Shift Pagi"</span>,  <span class="key">"jamMulai"</span>: <span class="str">"07:00"</span>, <span class="key">"jamSelesai"</span>: <span class="str">"15:00"</span>, <span class="key">"warna"</span>: <span class="str">"#F59E0B"</span> },
+  { <span class="key">"id"</span>: <span class="str">"SHF002"</span>, <span class="key">"nama"</span>: <span class="str">"Shift Siang"</span>, <span class="key">"jamMulai"</span>: <span class="str">"14:00"</span>, <span class="key">"jamSelesai"</span>: <span class="str">"22:00"</span>, <span class="key">"warna"</span>: <span class="str">"#3B82F6"</span> },
+  { <span class="key">"id"</span>: <span class="str">"SHF003"</span>, <span class="key">"nama"</span>: <span class="str">"Shift Malam"</span>, <span class="key">"jamMulai"</span>: <span class="str">"22:00"</span>, <span class="key">"jamSelesai"</span>: <span class="str">"06:00"</span>, <span class="key">"warna"</span>: <span class="str">"#8B5CF6"</span> }
+]</pre></div>
+    </section>
+
+    <!-- ATTENDANCE -->
+    <section id="attendance" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(52,211,153,0.12);color:var(--accent-emerald);">📅</div>
+        <div><h2>Tabel: attendance</h2><div class="subtitle">Catatan kehadiran harian</div></div>
+      </div>
+      <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Tipe</th><th>Constraint</th><th>Keterangan</th></tr></thead><tbody>
+        <tr><td><code>id</code></td><td>varchar</td><td><span class="badge badge-pk">PK</span></td><td>Format <code>ATT...</code></td></tr>
+        <tr><td><code>employeeId</code></td><td>varchar</td><td><span class="badge badge-fk">FK → employees</span></td><td>Karyawan</td></tr>
+        <tr><td><code>tanggal</code></td><td>date</td><td>NOT NULL</td><td>YYYY-MM-DD</td></tr>
+        <tr><td><code>jamMasuk</code></td><td>varchar</td><td></td><td>HH:mm atau <code>-</code></td></tr>
+        <tr><td><code>jamPulang</code></td><td>varchar</td><td></td><td>HH:mm atau <code>null</code></td></tr>
+        <tr><td><code>status</code></td><td>varchar</td><td>NOT NULL</td><td><code>hadir</code> / <code>izin</code> / <code>sakit</code></td></tr>
+        <tr><td><code>telatMenit</code></td><td>int</td><td>DEFAULT 0</td><td>Menit telat (otomatis)</td></tr>
+        <tr><td><code>lemburMenit</code></td><td>int</td><td>DEFAULT 0</td><td>Menit lembur (otomatis)</td></tr>
+        <tr><td><code>keterangan</code></td><td>text</td><td></td><td>Catatan</td></tr>
+        <tr><td><code>createdAt</code></td><td>datetime</td><td>NOT NULL</td><td>Waktu dibuat</td></tr>
+      </tbody></table></div>
+      <div class="info-box warning">
+        <span class="info-label">⚠️ Perubahan</span>
+        Status <code>cuti</code> <strong>dihapus</strong>. Sekarang hanya: <code>hadir</code> / <code>izin</code> / <code>sakit</code>. Izin sudah mencakup cuti.
+      </div>
+      <div class="info-box concept">
+        <span class="info-label">📐 Constraint</span>
+        <code>(employeeId, tanggal)</code> bersifat <strong>UNIQUE</strong> — 1 karyawan hanya 1 record per hari.
+      </div>
+      <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Contoh</span></div>
+<pre>{
+  <span class="key">"id"</span>: <span class="str">"ATTMO7CP9S3QB6K"</span>,
+  <span class="key">"employeeId"</span>: <span class="str">"EMPMNX5C6MQA003"</span>,
+  <span class="key">"tanggal"</span>: <span class="str">"2026-04-20"</span>,
+  <span class="key">"jamMasuk"</span>: <span class="str">"07:05"</span>,
+  <span class="key">"jamPulang"</span>: <span class="str">"15:30"</span>,
+  <span class="key">"status"</span>: <span class="str">"hadir"</span>,              <span class="comment">// hadir / izin / sakit (tanpa cuti)</span>
+  <span class="key">"telatMenit"</span>: <span class="num">5</span>,
+  <span class="key">"lemburMenit"</span>: <span class="num">30</span>,
+  <span class="key">"keterangan"</span>: <span class="str">"Terlambat 5 menit | Lembur 30 menit"</span>,
+  <span class="key">"createdAt"</span>: <span class="str">"2026-04-20T07:05:00.000Z"</span>
+}</pre></div>
+    </section>
+
+    <!-- REQUESTS -->
+    <section id="requests" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(249,115,22,0.12);color:var(--accent-orange);">📝</div>
+        <div><h2>Tabel: requests <span class="new-tag">baru</span></h2><div class="subtitle">Gabungan leaveRequests + shiftRequests — izin = cuti</div></div>
+      </div>
+      <div class="info-box success">
+        <span class="info-label">✅ Kenapa Digabung?</span>
+        <code>leaveRequests</code> dan <code>shiftRequests</code> punya flow identik: <strong>karyawan ajukan → admin approve/reject</strong>. Cukup bedakan lewat field <code>tipe</code>. Izin dan cuti itu sama, jadi tipe yang tersedia: <code>izin</code> / <code>sakit</code> / <code>ganti_shift</code>.
+      </div>
+      <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Tipe</th><th>Constraint</th><th>Keterangan</th></tr></thead><tbody>
+        <tr><td><code>id</code></td><td>varchar</td><td><span class="badge badge-pk">PK</span></td><td>Format <code>REQ...</code></td></tr>
+        <tr><td><code>employeeId</code></td><td>varchar</td><td><span class="badge badge-fk">FK → employees</span></td><td>Siapa yang mengajukan</td></tr>
+        <tr><td><code>tipe</code></td><td>varchar</td><td>NOT NULL</td><td><code>izin</code> / <code>sakit</code> / <code>ganti_shift</code></td></tr>
+        <tr><td><code>tanggalMulai</code></td><td>date</td><td>NOT NULL</td><td>Tanggal mulai</td></tr>
+        <tr><td><code>tanggalSelesai</code></td><td>date</td><td>NOT NULL</td><td>Tanggal selesai</td></tr>
+        <tr><td><code>jumlahHari</code></td><td>int</td><td>NOT NULL</td><td>Total hari (otomatis)</td></tr>
+        <tr><td><code>alasan</code></td><td>text</td><td></td><td>Alasan pengajuan</td></tr>
+        <tr><td><code>currentShiftId</code></td><td>varchar</td><td><span class="badge badge-fk">FK → shifts</span></td><td>Shift saat ini (hanya <code>ganti_shift</code>)</td></tr>
+        <tr><td><code>requestedShiftId</code></td><td>varchar</td><td><span class="badge badge-fk">FK → shifts</span></td><td>Shift diminta (hanya <code>ganti_shift</code>)</td></tr>
+        <tr><td><code>status</code></td><td>varchar</td><td>DEFAULT 'pending'</td><td><code>pending</code> / <code>approved</code> / <code>rejected</code></td></tr>
+        <tr><td><code>createdAt</code></td><td>datetime</td><td>NOT NULL</td><td>Waktu pengajuan</td></tr>
+      </tbody></table></div>
+
+      <div class="info-box tip">
+        <span class="info-label">💡 Tipe Request</span>
+        <strong>izin</strong> — izin/cuti (sama saja), pakai field tanggal range + alasan<br>
+        <strong>sakit</strong> — sakit, pakai field tanggal range + alasan<br>
+        <strong>ganti_shift</strong> — ganti shift kerja, pakai field currentShiftId + requestedShiftId + alasan
+      </div>
+
+      <div class="info-box concept">
+        <span class="info-label">📐 Saat Approved</span>
+        <strong>izin/sakit</strong> → sistem otomatis buat attendance records (status = tipe) untuk range tanggal.<br>
+        <strong>ganti_shift</strong> → sistem otomatis update <code>employees.shiftId</code> ke <code>requestedShiftId</code>.
+      </div>
+
+      <div class="tabs" id="reqTabs">
+        <button class="tab active" onclick="switchTab('reqTabs','reqTabIzin')">🏠 Contoh: Izin</button>
+        <button class="tab" onclick="switchTab('reqTabs','reqTabSakit')">🏥 Contoh: Sakit</button>
+        <button class="tab" onclick="switchTab('reqTabs','reqTabShift')">🔄 Contoh: Ganti Shift</button>
+      </div>
+
+      <div id="reqTabIzin" class="tab-content active">
+        <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Pengajuan Izin</span></div>
+<pre>{
+  <span class="key">"id"</span>: <span class="str">"REQABC12345"</span>,
+  <span class="key">"employeeId"</span>: <span class="str">"EMPMNX5C6MQA003"</span>,
+  <span class="key">"tipe"</span>: <span class="str">"izin"</span>,                   <span class="comment">// izin = cuti</span>
+  <span class="key">"tanggalMulai"</span>: <span class="str">"2026-04-25"</span>,
+  <span class="key">"tanggalSelesai"</span>: <span class="str">"2026-04-26"</span>,
+  <span class="key">"jumlahHari"</span>: <span class="num">2</span>,
+  <span class="key">"alasan"</span>: <span class="str">"Urusan keluarga"</span>,
+  <span class="key">"currentShiftId"</span>: <span class="null">null</span>,
+  <span class="key">"requestedShiftId"</span>: <span class="null">null</span>,
+  <span class="key">"status"</span>: <span class="str">"pending"</span>,
+  <span class="key">"createdAt"</span>: <span class="str">"2026-04-24T08:00:00.000Z"</span>
+}</pre></div>
+      </div>
+
+      <div id="reqTabSakit" class="tab-content">
+        <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Pengajuan Sakit</span></div>
+<pre>{
+  <span class="key">"id"</span>: <span class="str">"REQGHI78901"</span>,
+  <span class="key">"employeeId"</span>: <span class="str">"EMPMNX5C6MQA003"</span>,
+  <span class="key">"tipe"</span>: <span class="str">"sakit"</span>,
+  <span class="key">"tanggalMulai"</span>: <span class="str">"2026-04-24"</span>,
+  <span class="key">"tanggalSelesai"</span>: <span class="str">"2026-04-24"</span>,
+  <span class="key">"jumlahHari"</span>: <span class="num">1</span>,
+  <span class="key">"alasan"</span>: <span class="str">"Demam tinggi"</span>,
+  <span class="key">"currentShiftId"</span>: <span class="null">null</span>,
+  <span class="key">"requestedShiftId"</span>: <span class="null">null</span>,
+  <span class="key">"status"</span>: <span class="str">"approved"</span>,
+  <span class="key">"createdAt"</span>: <span class="str">"2026-04-24T06:00:00.000Z"</span>
+}</pre></div>
+      </div>
+
+      <div id="reqTabShift" class="tab-content">
+        <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Pengajuan Ganti Shift</span></div>
+<pre>{
+  <span class="key">"id"</span>: <span class="str">"REQDEF67890"</span>,
+  <span class="key">"employeeId"</span>: <span class="str">"EMPMNX5C6MQA003"</span>,
+  <span class="key">"tipe"</span>: <span class="str">"ganti_shift"</span>,
+  <span class="key">"tanggalMulai"</span>: <span class="str">"2026-05-01"</span>,
+  <span class="key">"tanggalSelesai"</span>: <span class="str">"2026-05-01"</span>,
+  <span class="key">"jumlahHari"</span>: <span class="num">1</span>,
+  <span class="key">"alasan"</span>: <span class="str">"Butuh pindah ke shift malam"</span>,
+  <span class="key">"currentShiftId"</span>: <span class="str">"SHF001"</span>,       <span class="comment">// ← shift sekarang</span>
+  <span class="key">"requestedShiftId"</span>: <span class="str">"SHF003"</span>,     <span class="comment">// ← shift yang diminta</span>
+  <span class="key">"status"</span>: <span class="str">"approved"</span>,
+  <span class="key">"createdAt"</span>: <span class="str">"2026-04-24T08:00:00.000Z"</span>
+}</pre></div>
+      </div>
+    </section>
+
+    <!-- ANNOUNCEMENTS -->
+    <section id="announcements" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(139,92,246,0.12);color:var(--accent-violet);">📢</div>
+        <div><h2>Tabel: announcements</h2><div class="subtitle">Pengumuman dari admin</div></div>
+      </div>
+      <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Tipe</th><th>Constraint</th><th>Keterangan</th></tr></thead><tbody>
+        <tr><td><code>id</code></td><td>varchar</td><td><span class="badge badge-pk">PK</span></td><td>Format <code>ANN...</code></td></tr>
+        <tr><td><code>judul</code></td><td>varchar</td><td>NOT NULL</td><td>Judul</td></tr>
+        <tr><td><code>isi</code></td><td>text</td><td>NOT NULL</td><td>Konten</td></tr>
+        <tr><td><code>prioritas</code></td><td>varchar</td><td>DEFAULT 'normal'</td><td><code>normal</code> / <code>penting</code> / <code>urgent</code></td></tr>
+        <tr><td><code>author</code></td><td>varchar</td><td>NOT NULL</td><td>Nama admin</td></tr>
+        <tr><td><code>createdAt</code></td><td>datetime</td><td>NOT NULL</td><td>Waktu posting</td></tr>
+      </tbody></table></div>
+      <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Contoh</span></div>
+<pre>{
+  <span class="key">"id"</span>: <span class="str">"ANNABC12345"</span>,
+  <span class="key">"judul"</span>: <span class="str">"Libur Nasional"</span>,
+  <span class="key">"isi"</span>: <span class="str">"Hari Jumat 25 April 2026 adalah libur nasional..."</span>,
+  <span class="key">"prioritas"</span>: <span class="str">"penting"</span>,
+  <span class="key">"author"</span>: <span class="str">"Administrator"</span>,
+  <span class="key">"createdAt"</span>: <span class="str">"2026-04-24T08:00:00.000Z"</span>
+}</pre></div>
+    </section>
+
+    <!-- AUDIT LOGS -->
+    <section id="auditlogs" class="section">
+      <div class="section-header">
+        <div class="section-icon" style="background:rgba(251,113,133,0.12);color:var(--accent-rose);">🔒</div>
+        <div><h2>Tabel: auditLogs</h2><div class="subtitle">Log aktivitas — hanya admin yang bisa akses</div></div>
+      </div>
+      <div class="info-box warning">
+        <span class="info-label">⚠️ Akses Terbatas</span>
+        Tabel ini <strong>hanya bisa diakses oleh admin</strong>. Menyimpan maksimal <strong>500 record</strong> terakhir (auto-trim). <code>userName</code> disimpan langsung (denormalized) supaya log tetap bisa dibaca meskipun user dihapus.
+      </div>
+      <div class="table-wrapper"><table><thead><tr><th>Field</th><th>Tipe</th><th>Constraint</th><th>Keterangan</th></tr></thead><tbody>
+        <tr><td><code>id</code></td><td>varchar</td><td><span class="badge badge-pk">PK</span></td><td>Format <code>LOG...</code></td></tr>
+        <tr><td><code>userId</code></td><td>varchar</td><td><span class="badge badge-fk">FK → users</span></td><td>User pelaku</td></tr>
+        <tr><td><code>userName</code></td><td>varchar</td><td>NOT NULL</td><td>Nama (denormalized)</td></tr>
+        <tr><td><code>action</code></td><td>varchar</td><td>NOT NULL</td><td>Kode aksi</td></tr>
+        <tr><td><code>detail</code></td><td>text</td><td></td><td>Deskripsi</td></tr>
+        <tr><td><code>timestamp</code></td><td>datetime</td><td>NOT NULL</td><td>Waktu aksi</td></tr>
+      </tbody></table></div>
+      <div class="code-block"><div class="code-header"><div class="code-dots"><span></span><span></span><span></span></div><span>JSON — Contoh</span></div>
+<pre>{
+  <span class="key">"id"</span>: <span class="str">"LOGMO7CP9S3GT57"</span>,
+  <span class="key">"userId"</span>: <span class="str">"USRMNX5C6MQCTB7"</span>,
+  <span class="key">"userName"</span>: <span class="str">"Guntur Afandi"</span>,
+  <span class="key">"action"</span>: <span class="str">"CLOCK_IN"</span>,
+  <span class="key">"detail"</span>: <span class="str">"Guntur Afandi clock in jam 07:05 (telat 5 menit)"</span>,
+  <span class="key">"timestamp"</span>: <span class="str">"2026-04-20T07:05:00.000Z"</span>
+}</pre></div>
+
+      <h3 style="margin:32px 0 16px;font-size:1.1rem;">📋 Daftar Action yang Di-log</h3>
+      <div class="action-grid">
+        <div class="action-item"><code>LOGIN</code> <span>User login</span></div>
+        <div class="action-item"><code>REGISTER</code> <span>User mendaftar</span></div>
+        <div class="action-item"><code>CLOCK_IN</code> <span>Clock in via app</span></div>
+        <div class="action-item"><code>CLOCK_OUT</code> <span>Clock out via app</span></div>
+        <div class="action-item"><code>CLOCK_IN_DISPLAY</code> <span>Clock in via display</span></div>
+        <div class="action-item"><code>CLOCK_OUT_DISPLAY</code> <span>Clock out via display</span></div>
+        <div class="action-item"><code>ADD_EMPLOYEE</code> <span>Admin tambah karyawan</span></div>
+        <div class="action-item"><code>EDIT_EMPLOYEE</code> <span>Admin edit karyawan</span></div>
+        <div class="action-item"><code>DELETE_EMPLOYEE</code> <span>Admin hapus karyawan</span></div>
+        <div class="action-item"><code>SET_STATUS</code> <span>Admin set absensi manual</span></div>
+        <div class="action-item"><code>REQUEST_SUBMIT</code> <span>Ajukan request</span></div>
+        <div class="action-item"><code>REQUEST_APPROVED</code> <span>Admin approve</span></div>
+        <div class="action-item"><code>REQUEST_REJECTED</code> <span>Admin reject</span></div>
+        <div class="action-item"><code>ADD_SHIFT</code> <span>Admin buat shift</span></div>
+        <div class="action-item"><code>ADD_ANNOUNCEMENT</code> <span>Posting pengumuman</span></div>
+        <div class="action-item"><code>DELETE_ANNOUNCEMENT</code> <span>Hapus pengumuman</span></div>
+        <div class="action-item"><code>CHANGE_PASSWORD</code> <span>Ubah password</span></div>
+        <div class="action-item"><code>RESET_PASSWORD</code> <span>Admin reset password</span></div>
+        <div class="action-item"><code>EXPORT_CSV</code> <span>Export laporan</span></div>
+        <div class="action-item"><code>RESET_DB</code> <span>Reset database</span></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Sistem Absensi Karyawan — Database Schema v2.0</p>
+      <p style="margin-top:8px;">Dokumentasi PDM • <a href="https://dbdiagram.io" target="_blank">dbdiagram.io</a></p>
+    </footer>
+  </div>
+
+  <script>
+    function switchTab(tabGroupId, tabContentId) {
+      const tabGroup = document.getElementById(tabGroupId);
+      const buttons = tabGroup.querySelectorAll('.tab');
+      let sibling = tabGroup.nextElementSibling;
+      const contents = [];
+      while (sibling && sibling.classList.contains('tab-content')) { contents.push(sibling); sibling = sibling.nextElementSibling; }
+      buttons.forEach(b => b.classList.remove('active'));
+      contents.forEach(c => c.classList.remove('active'));
+      document.getElementById(tabContentId).classList.add('active');
+      const idx = contents.indexOf(document.getElementById(tabContentId));
+      if (idx !== -1 && buttons[idx]) buttons[idx].classList.add('active');
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => { if (entry.isIntersecting) { entry.target.style.opacity = '1'; entry.target.style.transform = 'translateY(0)'; } });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.section').forEach(s => { s.style.opacity = '0'; s.style.transform = 'translateY(30px)'; s.style.transition = 'all 0.6s ease'; observer.observe(s); });
+  </script>
+</body>
+</html>

@@ -38,6 +38,10 @@
     .shift-card { transition: all 0.3s ease; cursor: pointer; }
     .shift-card:hover { transform: translateY(-2px); }
     .shift-card.selected { border-color: #3b82f6 !important; box-shadow: 0 0 20px rgba(59,130,246,0.4); }
+    @media (max-width: 480px) {
+      .glass.rounded-2xl.p-8 { padding: 1.25rem !important; }
+      .grid.grid-cols-1.md\:grid-cols-2 { grid-template-columns: 1fr !important; }
+    }
   </style>
 </head>
 <body class="bg-dark-950 text-white min-h-screen font-inter overflow-auto">

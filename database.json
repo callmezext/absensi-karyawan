@@ -30,7 +30,20 @@
       "status": "aktif"
     }
   ],
-  "attendance": [],
+  "attendance": [
+    {
+      "id": "ATTMO7CP9S3QB6K",
+      "employeeId": "EMPMNX5C6MQA003",
+      "tanggal": "2026-04-20",
+      "jamMasuk": "22:29",
+      "jamPulang": "22:29",
+      "status": "hadir",
+      "telatMenit": 929,
+      "lemburMenit": 449,
+      "keterangan": "Terlambat 929 menit | Via Display Kantor | Lembur 449 menit",
+      "createdAt": "2026-04-20T15:29:43.875Z"
+    }
+  ],
   "shifts": [
     {
       "id": "SHF001",
@@ -61,5 +74,24 @@
       "warna": "#3B82F6"
     }
   ],
-  "shiftRequests": []
+  "requests": [],
+  "announcements": [],
+  "auditLogs": [
+    {
+      "id": "LOGMO7CP9S3GT57",
+      "userId": "USRMNX5C6MQCTB7",
+      "userName": "Guntur Afandi",
+      "action": "CLOCK_IN_DISPLAY",
+      "detail": "Guntur Afandi clock in via display jam 22:29",
+      "timestamp": "2026-04-20T15:29:43.875Z"
+    },
+    {
+      "id": "LOGMO7CPLU705N5",
+      "userId": "USRMNX5C6MQCTB7",
+      "userName": "Guntur Afandi",
+      "action": "CLOCK_OUT_DISPLAY",
+      "detail": "Guntur Afandi clock out via display jam 22:29",
+      "timestamp": "2026-04-20T15:29:59.503Z"
+    }
+  ]
 }

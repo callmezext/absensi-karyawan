@@ -15,6 +15,7 @@
     { "src": "/register", "dest": "/public/register.html" },
     { "src": "/admin", "dest": "/public/admin.html" },
     { "src": "/karyawan", "dest": "/public/karyawan.html" },
+    { "src": "/display", "dest": "/public/display.html" },
     { "src": "/(.*\\.html)", "dest": "/public/$1" },
     { "src": "/(.*\\.css)", "dest": "/public/$1" },
     { "src": "/(.*\\.js)", "dest": "/public/$1" },
